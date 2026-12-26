@@ -16,16 +16,16 @@
 
 :root {
   color-scheme: light;
-  --ink: #0f1c3a;
-  --ink-soft: rgba(15, 28, 58, 0.66);
-  --ink-hard: #12234d;
-  --paper: #eef4ff;
-  --paper-hi: #ffffff;
-  --accent: #2f6bff;
-  --accent-deep: #1b3fc4;
-  --ice: #9fe8ff;
-  --line: rgba(18, 35, 77, 0.14);
-  --shadow: 0 10px 26px rgba(4, 14, 42, 0.34);
+  --ink: #3d2015;
+  --ink-soft: rgba(61, 32, 21, 0.68);
+  --ink-hard: #2f160d;
+  --paper: #fff2e0;
+  --paper-hi: #fffaf3;
+  --accent: #e0834d;
+  --accent-deep: #a24e24;
+  --ice: #ffd8b4;
+  --line: rgba(61, 32, 21, 0.16);
+  --shadow: 0 10px 26px rgba(42, 20, 10, 0.34);
   --font: 'Space Grotesk', 'Avenir Next', ui-sans-serif, system-ui, sans-serif;
   --font-display: 'Bricolage Grotesque', 'Space Grotesk', ui-sans-serif, system-ui, sans-serif;
 }
@@ -39,7 +39,7 @@ body {
   margin: 0;
   height: 100%;
   overflow: hidden;
-  background: #0a1330;
+  background: #2b160e;
   font-family: var(--font);
   -webkit-tap-highlight-color: transparent;
   user-select: none;
@@ -74,139 +74,13 @@ body {
 }
 
 .room-bg--sala {
-  background:
-    radial-gradient(900px 620px at 60% 36%, rgba(226, 240, 255, 0.5), rgba(226, 240, 255, 0) 70%),
-    linear-gradient(
-      to bottom,
-      rgba(0, 0, 0, 0) 0px,
-      rgba(0, 0, 0, 0) 962px,
-      #7d8cc6 962px,
-      #6876b0 1000px,
-      rgba(0, 0, 0, 0) 1000px
-    ),
-    linear-gradient(
-      to bottom,
-      #e6ecff 0px,
-      #d3dcfa 550px,
-      #bcc8f0 1000px,
-      #5f6ca3 1000px,
-      #4d5890 1440px
-    );
+  background: url('../../assets/backgrounds/sala.webp') center / 2560px 1440px no-repeat;
 }
 
 .room-bg--cocina {
-  background:
-    radial-gradient(920px 560px at 24% 30%, rgba(224, 246, 255, 0.55), rgba(224, 246, 255, 0) 70%),
-    linear-gradient(
-      to bottom,
-      rgba(0, 0, 0, 0) 0px,
-      rgba(0, 0, 0, 0) 958px,
-      #8f9fc4 958px,
-      #7b8bb4 1000px,
-      rgba(0, 0, 0, 0) 1000px
-    ),
-    repeating-linear-gradient(
-        to right,
-        rgba(15, 28, 58, 0.06) 0px,
-        rgba(15, 28, 58, 0.06) 2px,
-        rgba(15, 28, 58, 0) 2px,
-        rgba(15, 28, 58, 0) 158px
-      )
-      0 0 / 100% 958px no-repeat,
-    repeating-linear-gradient(
-        to bottom,
-        rgba(15, 28, 58, 0.06) 0px,
-        rgba(15, 28, 58, 0.06) 2px,
-        rgba(15, 28, 58, 0) 2px,
-        rgba(15, 28, 58, 0) 158px
-      )
-      0 0 / 100% 958px no-repeat,
-    linear-gradient(
-      to bottom,
-      #e9f1fa 0px,
-      #d6e4f4 958px,
-      #8b9cc2 1000px,
-      #7386b0 1440px
-    );
-}
-
-.room-bg--cocina::before {
-  content: '';
-  position: absolute;
-  left: 1880px;
-  top: 360px;
-  width: 300px;
-  height: 640px;
-  border-radius: 30px 30px 14px 14px;
-  background:
-    linear-gradient(#8798bf, #8798bf) right 26px top 46% / 12px 130px no-repeat,
-    linear-gradient(#8798bf, #8798bf) right 26px top 7% / 12px 96px no-repeat,
-    linear-gradient(to bottom, #f4f9ff 0 31.4%, #b9c8e2 31.4% 32%, #e2ecf9 32% 100%);
-  box-shadow:
-    inset 0 0 0 3px rgba(15, 28, 58, 0.08),
-    0 22px 34px rgba(12, 24, 56, 0.16);
-}
-
-.room-bg--cocina::after {
-  content: '';
-  position: absolute;
-  left: 150px;
-  top: 760px;
-  width: 680px;
-  height: 240px;
-  border-radius: 12px 12px 6px 6px;
-  background: linear-gradient(to bottom, #c9d7ec 0 26px, #b2c2dd 26px 30px, #a2b3d1 30px 100%);
-  box-shadow:
-    inset 0 0 0 2px rgba(15, 28, 58, 0.07),
-    0 16px 26px rgba(12, 24, 56, 0.14);
+  background: url('../../assets/backgrounds/cocina.webp') center / 2560px 1440px no-repeat;
 }
 
 .room-bg--habitacion {
-  background:
-    radial-gradient(640px 440px at 79% 20%, rgba(224, 238, 255, 0.55), rgba(224, 238, 255, 0) 70%),
-    linear-gradient(
-      to bottom,
-      rgba(0, 0, 0, 0) 0px,
-      rgba(0, 0, 0, 0) 958px,
-      #8591c8 958px,
-      #6f7bb4 1000px,
-      rgba(0, 0, 0, 0) 1000px
-    ),
-    linear-gradient(
-      to bottom,
-      #dfe3ff 0px,
-      #c3caef 958px,
-      #7e88b8 1000px,
-      #5f6a9f 1440px
-    );
-}
-
-.room-bg--habitacion::before {
-  content: '';
-  position: absolute;
-  left: 1780px;
-  top: 840px;
-  width: 560px;
-  height: 160px;
-  border-radius: 26px 26px 12px 12px;
-  background:
-    radial-gradient(closest-side, #f5f9ff 88%, rgba(245, 249, 255, 0) 100%) 26px 18px / 200px 90px no-repeat,
-    linear-gradient(to bottom, #8e8ef0 0 56%, #7272d8 56% 100%);
-  box-shadow:
-    inset 0 0 0 2px rgba(15, 28, 58, 0.06),
-    0 20px 32px rgba(12, 24, 56, 0.16);
-}
-
-.room-bg--habitacion::after {
-  content: '';
-  position: absolute;
-  left: 2390px;
-  top: 810px;
-  width: 140px;
-  height: 190px;
-  border-radius: 10px;
-  background: linear-gradient(to bottom, #8090bc 0 22px, #6c7cab 22px);
-  box-shadow:
-    inset 0 0 0 2px rgba(15, 28, 58, 0.08),
-    0 12px 20px rgba(12, 24, 56, 0.14);
+  background: url('../../assets/backgrounds/habitacion.webp') center / 2560px 1440px no-repeat;
 }

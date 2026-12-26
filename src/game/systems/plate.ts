@@ -3,8 +3,7 @@ import { FOODS_BY_ID, foodTexture, type Food } from '../../content/foods';
 import { feedAny } from '../../core/actions/eating';
 import { emit } from '../../core/events';
 
-export const BITE_RADIUS = 230;
-export const PLATE_OFFSET_Y = 138;
+export const BITE_RADIUS = 130;
 const DEFAULT_FOOD_ID = 'agua';
 const FOOD_SIZE = 210;
 const PLATE_W = 340;
@@ -53,7 +52,7 @@ export class FoodPlate {
     this.food = scene.add.image(0, FOOD_CENTER_Y, '__WHITE').setVisible(false);
     this.food.setDisplaySize(FOOD_SIZE, FOOD_SIZE);
 
-    this.container = scene.add.container(x, y, [plate, this.food]).setDepth(3);
+    this.container = scene.add.container(x, y, [plate, this.food]).setDepth(4);
     activePlate = this;
     this.setFood(this.foodDef.id);
   }

@@ -13,7 +13,7 @@ export const INITIAL_STATS: Stats = {
 };
 
 const icon = (body: string): string =>
-  `<svg viewBox="0 0 32 32" aria-hidden="true"><g stroke="#0f1c3a" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round">${body}</g></svg>`;
+  `<svg viewBox="0 0 32 32" aria-hidden="true"><g stroke="#3d2015" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round">${body}</g></svg>`;
 
 export interface StatDef {
   id: StatId;

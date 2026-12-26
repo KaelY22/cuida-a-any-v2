@@ -15,7 +15,9 @@ Full spec: `~/Proyectos/config/docs/cuida-any-v2.md` (global config repo). Corre
 
 - `any_somnolienta.webp` (formerly `any_sleep`) is the **sleepy expression** (low sueño), not the sleeping state. Sleeping reuses v1's `any_durmiendo.webp` (475×475).
 - No wardrobe / no `outfit` (save v3 without `outfit`).
-- Backgrounds: plain CSS for now, elaborate versions later.
+- **Step 5 (12-26)**: real illustrated backgrounds (Kael's: `sala`=livingroom, `cocina`=kitchen, `habitacion`=room) 3344×1882 kept at original resolution as webp q88 in `src/assets/backgrounds/`; `.room-bg--*` = `background: url(...) center / 2560px 1440px`. Palette retuned to the backgrounds: warm chocolate/caramel/cream (`--ink #3d2015`, `--ink-hard #2f160d`, `--paper #fff2e0`, `--paper-hi #fffaf3`, `--accent #e0834d`, `--accent-deep #a24e24`, `--ice #ffd8b4`, `--line rgba(61,32,21,.16)`, body bg `#2b160e`); stat colors unchanged (vivid on warm); icons stroke `#3d2015`; debug panel retinted dark chocolate.
+- Kitchen: Kael's `table.png` (cookie table, alpha) trimmed + resized to 1400×682 → `public/assets/backgrounds/table.webp`; placed in `ROOMS.cocina.table {x:1280,y:1280,width:620}` (image origin bottom-center, display height = width × 682/1400, depth **3** above Any depth 2) so Any sits behind it; `FoodPlate` depth **4**, home = `ROOMS.cocina.plate {x:1280,y:1062}` on the tabletop; `BITE_RADIUS` lowered 230 → **130** (table sits close to her mouth: plate food center y 1022 vs mouth y 853 = 169 apart, must not feed in place). `Room.plate` is now an `{x,y}` object (was boolean) and `PLATE_OFFSET_Y` is gone.
+- Room coordinates on the new backgrounds (floorY/any.x): sala 1270/1280 (on the rug in front of the sofa), cocina 1250/1280, habitacion 1290/1280 (on the rug). Bed sleep spot `{x:2170,y:1010}` (on the bed). Hotspots: nevera `{x:20,y:230,w:460,h:1150}` (fridge is on the LEFT of kitchen.png), cama `{x:1860,y:760,w:700,h:560}`.
 - Food stats: reused v1 values. All **112** v1 foods copied (doc said 92); `kind` mapped: bebidas→bebida, dulces/helados/postres/panes→dulce, especiales→medicina (only stat: +22 salud), rest→comida. hunger/thirst = round(mid of v1 range), happiness per category (bebida 4, dulce 8, lacteos 5, frutas 3, verduras 3, resto 4).
 - Stat ids are ASCII: `hambre | sed | felicidad | sueno | salud` (doc wrote "sueño").
 - Expression priority: salud<30 enferma · sueno<20 **somnolienta** (new, from the reworked asset) · hambre<30||sed<30 enojada · felicidad<20 triste · felicidad<40 aburrida · else normal.
@@ -43,20 +45,20 @@ src/main.ts                     loadGame → applyOffline → watchAutosave → 
 src/content/theme.ts            PALETTE, WORLD 2560×1440
 src/content/stats.ts            StatId, INITIAL_STATS, STATS (name, color, inline SVG icon, hint, detached)
 src/content/foods.ts            FOODS (112), FOODS_BY_ID, FOOD_KINDS, KIND_LABELS, foodTexture(id)
-src/content/rooms.ts            RoomId, ROOM_ORDER, ROOMS (floorY, any{x,height}, petting, plate?, bed?, hotspots[])
+src/content/rooms.ts            RoomId, ROOM_ORDER, ROOMS (floorY, any{x,height}, petting, plate?{x,y}, table?{x,y,width}, bed?{x,y}, hotspots[])
 src/core/events.ts              typed event bus on/emit
 src/core/state.ts               save `any2_save` v3, setStats clamp, setRoom, setAsleep, watchAutosave
 src/core/simulate.ts            PER_MIN, ASLEEP_PER_MIN, decay(), applyOffline(), startClock()
 src/core/actions/eating.ts      feedAny(food) / feedById(id)
 src/core/actions/petting.ts     petAny() (+2 felicidad)
 src/game/config.ts              AUTO, parent 'game', transparent: true, Scale.RESIZE
-src/game/scenes/BootScene.ts    preloads ANY_FRAMES → scene.start('Room', { roomId: saved })
-src/game/scenes/RoomScene.ts    room setup, hotspots, input routing, fade transitions, syncBackdrop
+src/game/scenes/BootScene.ts    preloads ANY_FRAMES + table → scene.start('Room', { roomId: saved })
+src/game/scenes/RoomScene.ts    room setup, table image (depth 3), plate (depth 4), hotspots, input routing, fade transitions, syncBackdrop
 src/game/entities/Any.ts        ANY_FRAMES, POSES, expressionFor, class Any (breathing, mouth, eat, sleep, shadow)
 src/game/systems/camera.ts      fitCamera, worldToScreen, screenToWorld
 src/game/systems/pan.ts         touch pan + inertia, clamped
-src/game/systems/petting.ts     tap detection in petting rooms
-src/game/systems/plate.ts       FoodPlate (drag, BITE_RADIUS 230, lazy food textures, setPlateFoodById)
+src/game/systems/petting.ts     stroke petting (130 world px per pet) in petting rooms
+src/game/systems/plate.ts       FoodPlate (drag, BITE_RADIUS 130, lazy food textures, setPlateFoodById, depth 4)
 src/ui/sheet.ts                 generic .sheet overlay
 src/ui/topbar.ts                centered stats pill (5 gauges) + room nav
 src/ui/roomNav.ts               neighborRoom() + flanking ‹ › arrows (titles = target room)
@@ -64,13 +66,15 @@ src/ui/shortcuts.ts             keyboard shortcuts (arrows/A D, E, R, S)
 src/ui/statsPanel.ts            «Cómo está Any» (is-low < 30)
 src/ui/pantry.ts                «Refri» tabs + grid → setPlateFoodById
 src/ui/debugMenu.ts             debug panel over window.dev (backquote / F9 / ?debug)
-src/ui/styles/base.css          @font-face + vars + .room-bg 2560×1440 + 3 cold room backdrops
+src/ui/styles/base.css          @font-face + vars (warm) + .room-bg 2560×1440 + 3 background images
 src/ui/styles/ui.css            topbar, gauges, sheets, stats rows, pantry
-src/ui/styles/debug.css         debug panel (own dark cold palette)
+src/ui/styles/debug.css         debug panel (own dark chocolate palette)
 src/assets/fonts/               space-grotesk.woff2, bricolage-grotesque.woff2 (self-hosted)
+src/assets/backgrounds/         sala.webp, cocina.webp, habitacion.webp (3344×1882 webp q88)
 src/dev/console.ts              window.dev
 public/assets/any/              9 frames 640×640 alpha + any_durmiendo.webp (v1, 475×475)
 public/assets/comida/           112 webp copied from v1
+public/assets/backgrounds/      table.webp (1400×682, alpha; source table.png 3548×1774)
 design/any_sheet.webp           reference sheet (not shipped)
 ```
 
@@ -82,11 +86,12 @@ design/any_sheet.webp           reference sheet (not shipped)
 - Phaser 3.90 `Sprite` has no `setDisplayHeight` → use `setScale`.
 - **Any.destroy while the scene shuts down** must not call `sprite.setTexture` (torn-down scene throws and aborts `scene.restart()` → black screen): `destroyed` flag guards + tweens killed only `if (tween.parent)`.
 - **Synthetic PointerEvent from page JS is ignored by Phaser**: input tests need CDP `Input.dispatchMouseEvent` / `dispatchTouchEvent` (`/tmp/opencode/any-v2/flow.js <desktop|mobile>`).
-- Headless check: `/tmp/opencode/any-v2/cdp.js <url> <jsExpr> <shot.png> [WxH]` (ungoogled chromium + CDP; sets viewport via Emulation, since headless window height ≠ viewport).
+- Headless check: `/tmp/opencode/any-v2/lib.js` (CDP helper: `launch({width,height,mobile})` → evaluate/shot/click/drag/touchDrag/tap/key), `flow.js <desktop|mobile>` = full flow, `shots.js` = room screenshots. Headless rendering is slow: wait ~1.5–1.8 s after a room change before screenshotting (fade may still be on).
 - Hotspot zones use 10 px tolerance so a tap isn't confused with a drag; pan only starts with `pointer.wasTouch`, never with the mouse.
 
 ## STATE
 
+- **12-26 step 5**: backgrounds reales (3344×1882, resolución original, webp q88 en `src/assets/backgrounds/`) sustituyen los gradientes CSS; mesa de Kael en la cocina delante de Any (depth 3) con el plato encima (depth 4, `plate {1280,1062}`, mesa bottom 1280, ancho 620); `BITE_RADIUS` 230→130; nuevas posiciones: floorY sala 1270 / cocina 1250 / habitacion 1290, cama `{2170,1010}`, hotspots nevera (izquierda) y cama; paleta cálida chocolate/caramel/crema en base.css, ui.css, debug.css e iconos (stroke `#3d2015`). `check` + `build` verde; flow desktop + mobile todo verde; screenshots revisados (sala/cocina con mesa/plato/habitación/cama/dormida/stats/refri/debug/móvil).
 - **12-26 step 4**: removed room label; petting = swipe strokes (130 px) on Any, tap doesn't pet; pointer cursor on hover over Any; shortcuts ←/A →/D E R S. Flows desktop+mobile green (cursor pointer/empty, tap 0 / swipe ~+4, keyD/keyR/keyA/keyE checks). `check` + `build` green.
 
 - **12-26 step 3**: HUD replaced (centered 5-gauge pill, room label above, flanking arrows), cold vivid palette across UI/sheets/rooms, new filled remastered stat icons, display font self-hosted. Debug menu added (backquote/F9/?debug). `check` + `build` green; desktop + mobile flows pass; screenshots reviewed.

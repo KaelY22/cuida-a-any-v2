@@ -7,9 +7,11 @@ import { Any, expressionFor, type AnyExpression } from '../entities/Any';
 import { fitCamera, screenToWorld } from '../systems/camera';
 import { Pan } from '../systems/pan';
 import { Petting } from '../systems/petting';
-import { FoodPlate, PLATE_OFFSET_Y } from '../systems/plate';
+import { FoodPlate } from '../systems/plate';
 
 const HOTSPOT_TOLERANCE = 10;
+const TABLE_SOURCE_W = 1400;
+const TABLE_SOURCE_H = 682;
 const FADE_MS = 160;
 const FADE_IN_MS = 180;
 const FADE_COLOR = { r: 20, g: 16, b: 28 };
@@ -45,13 +47,21 @@ export class RoomScene extends Phaser.Scene {
 
     fitCamera(this);
     this.any = new Any(this, this.room.any.x, this.room.floorY, this.room.any.height);
+    if (this.room.table) {
+      const table = this.room.table;
+      this.add
+        .image(table.x, table.y, 'table')
+        .setOrigin(0.5, 1)
+        .setDisplaySize(table.width, (table.width * TABLE_SOURCE_H) / TABLE_SOURCE_W)
+        .setDepth(3);
+    }
     if (getState().asleep) this.any.setSleeping(true, this.room.bed);
     this.applyFace();
 
     this.pan = new Pan(this);
     this.petting = new Petting(this.any, this.room);
     if (this.room.plate) {
-      this.foodPlate = new FoodPlate(this, this.room.any.x, this.room.floorY + PLATE_OFFSET_Y);
+      this.foodPlate = new FoodPlate(this, this.room.plate.x, this.room.plate.y);
     }
 
     this.buildHotspots();

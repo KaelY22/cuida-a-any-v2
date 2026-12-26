@@ -8,10 +8,10 @@
   display: flex;
   flex-direction: column;
   border-radius: 18px;
-  background: #0d1626;
-  color: #e6f0ff;
-  border: 1px solid rgba(126, 200, 255, 0.24);
-  box-shadow: 0 18px 40px rgba(2, 8, 20, 0.5);
+  background: #22120b;
+  color: #ffe9d2;
+  border: 1px solid rgba(255, 186, 128, 0.24);
+  box-shadow: 0 18px 40px rgba(18, 8, 3, 0.5);
   font: 13px/1.35 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   overflow: hidden;
   user-select: none;
@@ -26,8 +26,8 @@
   align-items: center;
   justify-content: space-between;
   padding: 10px 12px 10px 14px;
-  background: #132038;
-  border-bottom: 1px solid rgba(126, 200, 255, 0.18);
+  background: #2e190e;
+  border-bottom: 1px solid rgba(255, 186, 128, 0.18);
 }
 
 .debug__title {
@@ -35,7 +35,7 @@
   letter-spacing: 0.08em;
   text-transform: uppercase;
   font-size: 11px;
-  color: #7ee8ff;
+  color: #ffc38f;
 }
 
 .debug__close {
@@ -43,15 +43,15 @@
   height: 26px;
   border: 0;
   border-radius: 8px;
-  background: rgba(126, 200, 255, 0.12);
-  color: #e6f0ff;
+  background: rgba(255, 186, 128, 0.12);
+  color: #ffe9d2;
   font-size: 16px;
   line-height: 1;
   cursor: pointer;
 }
 
 .debug__close:hover {
-  background: rgba(126, 200, 255, 0.24);
+  background: rgba(255, 186, 128, 0.24);
 }
 
 .debug__body {
@@ -69,7 +69,7 @@
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: #8fa6c6;
+  color: #c2a48c;
 }
 
 .debug__stats {
@@ -86,18 +86,18 @@
 }
 
 .debug__name {
-  color: #c9d8ee;
+  color: #f3dcc4;
 }
 
 .debug__slider {
   width: 100%;
-  accent-color: #35e0c8;
+  accent-color: #f29a5e;
 }
 
 .debug__value {
   text-align: right;
   font-variant-numeric: tabular-nums;
-  color: #7ee8ff;
+  color: #ffc38f;
 }
 
 .debug__row {
@@ -110,35 +110,35 @@
 .debug__btn {
   padding: 6px 10px;
   border-radius: 9px;
-  border: 1px solid rgba(126, 200, 255, 0.22);
-  background: #17263f;
-  color: #e6f0ff;
+  border: 1px solid rgba(255, 186, 128, 0.22);
+  background: #33200f;
+  color: #ffe9d2;
   font: inherit;
   font-size: 12px;
   cursor: pointer;
 }
 
 .debug__btn:hover {
-  background: #1e3152;
+  background: #452a14;
 }
 
 .debug__btn.is-active {
-  background: #35e0c8;
-  border-color: #35e0c8;
-  color: #0a1a24;
+  background: #f29a5e;
+  border-color: #f29a5e;
+  color: #2a1208;
   font-weight: 700;
 }
 
 .debug__btn--primary {
-  background: #54a8ff;
-  border-color: #54a8ff;
-  color: #08172c;
+  background: #ffb26e;
+  border-color: #ffb26e;
+  color: #2a1208;
   font-weight: 700;
 }
 
 .debug__btn--danger {
   border-color: rgba(255, 120, 140, 0.4);
-  color: #ffa3b1;
+  color: #ff9b7a;
 }
 
 .debug__select {
@@ -146,9 +146,9 @@
   min-width: 0;
   padding: 6px 8px;
   border-radius: 9px;
-  border: 1px solid rgba(126, 200, 255, 0.22);
-  background: #17263f;
-  color: #e6f0ff;
+  border: 1px solid rgba(255, 186, 128, 0.22);
+  background: #33200f;
+  color: #ffe9d2;
   font: inherit;
   font-size: 12px;
 }
@@ -158,5 +158,5 @@
   justify-content: space-between;
   gap: 6px;
   padding-top: 8px;
-  border-top: 1px solid rgba(126, 200, 255, 0.14);
+  border-top: 1px solid rgba(255, 186, 128, 0.14);
 }
