@@ -49,6 +49,7 @@ export class RoomScene extends Phaser.Scene {
     this.any = new Any(this, this.room.any.x, this.room.floorY, this.room.any.height);
     if (this.room.table) {
       const table = this.room.table;
+      this.add.ellipse(table.x, table.y - 8, table.width * 0.76, table.width * 0.12, 0x3a2418, 0.16).setDepth(1);
       this.add
         .image(table.x, table.y, 'table')
         .setOrigin(0.5, 1)

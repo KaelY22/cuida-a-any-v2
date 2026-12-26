@@ -39,12 +39,12 @@ const POSES: Record<'awake' | 'sleep', Pose> = {
 
 export const MOUTH_OFFSET = 0.62;
 export const SLEEP_HEIGHT = 375;
-const BREATH_DEPTH = 0.985;
-const BREATH_MS = 1700;
+const BREATH_DEPTH = 0.9925;
+const BREATH_MS = 3200;
 const HOP_PX = 24;
 const EAT_OPEN_MS = 320;
-const EAT_CHEW_MS = 170;
-const EAT_MAX_MS = 5000;
+const EAT_CHEW_MS = 150;
+export const EAT_TOTAL_MS = 2500;
 
 export function expressionFor(stats: Stats): AnyExpression {
   if (stats.salud < 30) return 'enferma';
@@ -139,7 +139,7 @@ export class Any {
       let flip = false;
       const chew = this.scene.time.addEvent({
         delay: EAT_CHEW_MS,
-        repeat: Math.ceil(EAT_MAX_MS / EAT_CHEW_MS),
+        repeat: Math.ceil((EAT_TOTAL_MS - EAT_OPEN_MS) / EAT_CHEW_MS),
         callback: () => {
           if (!this.eating) return;
           flip = !flip;
@@ -147,8 +147,8 @@ export class Any {
         },
       });
       this.eatTimers.push(chew);
-      this.later(() => this.stopEating(), EAT_MAX_MS);
     }, EAT_OPEN_MS);
+    this.later(() => this.stopEating(), EAT_TOTAL_MS);
   }
 
   openMouth(open: boolean): void {

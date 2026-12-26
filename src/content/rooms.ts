@@ -35,11 +35,11 @@ export const ROOMS: Record<RoomId, Room> = {
   cocina: {
     id: 'cocina',
     name: 'Cocina',
-    floorY: 1250,
+    floorY: 1285,
     any: { x: 1280, height: 640 },
     petting: false,
-    plate: { x: 1280, y: 1062 },
-    table: { x: 1280, y: 1280, width: 620 },
+    plate: { x: 1280, y: 1079 },
+    table: { x: 1280, y: 1300, width: 620 },
     hotspots: [{ id: 'nevera', label: 'Nevera', x: 20, y: 230, width: 460, height: 1150 }],
   },
   habitacion: {

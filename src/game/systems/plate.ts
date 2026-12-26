@@ -2,13 +2,15 @@ import Phaser from 'phaser';
 import { FOODS_BY_ID, foodTexture, type Food } from '../../content/foods';
 import { feedAny } from '../../core/actions/eating';
 import { emit } from '../../core/events';
+import { EAT_TOTAL_MS } from '../entities/Any';
 
-export const BITE_RADIUS = 130;
+export const BITE_RADIUS = 110;
 const DEFAULT_FOOD_ID = 'agua';
-const FOOD_SIZE = 210;
-const PLATE_W = 340;
-const PLATE_H = 100;
-const FOOD_CENTER_Y = -40;
+const FOOD_SIZE = 170;
+const FOOD_CENTER_Y = -55;
+const HIT_HALF_W = 100;
+const HIT_TOP = -135;
+const HIT_BOTTOM = 55;
 
 let lastFoodId: string = DEFAULT_FOOD_ID;
 let activePlate: FoodPlate | null = null;
@@ -29,8 +31,10 @@ export class FoodPlate {
   private foodDef: Food;
   private isDragging = false;
   private nearMouth = false;
+  private eating = false;
   private grab = { x: 0, y: 0 };
   private returnTween: Phaser.Tweens.Tween | null = null;
+  private showTimer: Phaser.Time.TimerEvent | null = null;
   private destroyed = false;
 
   constructor(
@@ -41,18 +45,10 @@ export class FoodPlate {
     this.home = { x, y };
     this.foodDef = FOODS_BY_ID.get(lastFoodId) ?? (FOODS_BY_ID.get(DEFAULT_FOOD_ID) as Food);
 
-    const plate = scene.add.graphics();
-    plate.fillStyle(0x3a2a20, 0.14);
-    plate.fillEllipse(0, 26, PLATE_W, PLATE_H * 0.78);
-    plate.fillStyle(0xf6ead9, 1);
-    plate.fillEllipse(0, 0, PLATE_W, PLATE_H);
-    plate.fillStyle(0xe7d2ba, 1);
-    plate.fillEllipse(0, 2, PLATE_W * 0.74, PLATE_H * 0.66);
-
     this.food = scene.add.image(0, FOOD_CENTER_Y, '__WHITE').setVisible(false);
     this.food.setDisplaySize(FOOD_SIZE, FOOD_SIZE);
 
-    this.container = scene.add.container(x, y, [plate, this.food]).setDepth(4);
+    this.container = scene.add.container(x, y, [this.food]).setDepth(4);
     activePlate = this;
     this.setFood(this.foodDef.id);
   }
@@ -75,12 +71,14 @@ export class FoodPlate {
   }
 
   containsPoint(wx: number, wy: number): boolean {
+    if (this.eating) return false;
     const dx = wx - this.container.x;
     const dy = wy - this.container.y;
-    return Math.abs(dx) <= PLATE_W / 2 - 20 && dy >= -110 && dy <= 70;
+    return Math.abs(dx) <= HIT_HALF_W && dy >= HIT_TOP && dy <= HIT_BOTTOM;
   }
 
   beginDrag(wx: number, wy: number): void {
+    if (this.eating) return;
     this.killReturnTween();
     this.isDragging = true;
     this.grab = { x: this.container.x - wx, y: this.container.y - wy };
@@ -108,7 +106,10 @@ export class FoodPlate {
       this.nearMouth = false;
       emit('any:mouth', false);
     }
-    if (near) feedAny(this.foodDef);
+    if (near) {
+      this.hideForEating();
+      feedAny(this.foodDef);
+    }
     this.returnHome();
   }
 
@@ -124,9 +125,26 @@ export class FoodPlate {
 
   destroy(): void {
     this.destroyed = true;
+    this.clearShowTimer();
     this.killReturnTween();
     if (activePlate === this) activePlate = null;
     this.container.destroy(true);
+  }
+
+  private hideForEating(): void {
+    this.clearShowTimer();
+    this.eating = true;
+    this.food.setVisible(false);
+    this.showTimer = this.scene.time.delayedCall(EAT_TOTAL_MS, () => {
+      this.showTimer = null;
+      this.eating = false;
+      if (!this.destroyed) this.food.setVisible(true);
+    });
+  }
+
+  private clearShowTimer(): void {
+    if (this.showTimer) this.showTimer.remove();
+    this.showTimer = null;
   }
 
   private returnHome(): void {
@@ -166,6 +184,6 @@ export class FoodPlate {
   private showTexture(key: string): void {
     this.food.setTexture(key);
     this.food.setDisplaySize(FOOD_SIZE, FOOD_SIZE);
-    this.food.setVisible(true);
+    this.food.setVisible(!this.eating);
   }
 }
