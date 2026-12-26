@@ -1,12 +1,26 @@
 import { STATS, type StatId, type Stats } from '../content/stats';
 import { on } from '../core/events';
 import { getState } from '../core/state';
-import { createSheet } from './sheet';
+import { createSheet, type Sheet } from './sheet';
 
-let openPanel: (() => void) | null = null;
+let statsSheet: Sheet | null = null;
+
+function showStats(sheet: Sheet): void {
+  paintStats();
+  sheet.open();
+}
+
+let paintStats: () => void = () => {};
 
 export function openStatsPanel(): void {
-  openPanel?.();
+  if (!statsSheet || statsSheet.isOpen()) return;
+  showStats(statsSheet);
+}
+
+export function toggleStatsPanel(): void {
+  if (!statsSheet) return;
+  if (statsSheet.isOpen()) statsSheet.close();
+  else showStats(statsSheet);
 }
 
 export function mountStatsPanel(): void {
@@ -47,8 +61,6 @@ export function mountStatsPanel(): void {
     if (sheet.isOpen()) paint(stats);
   });
 
-  openPanel = () => {
-    paint(getState().stats);
-    sheet.open();
-  };
+  statsSheet = sheet;
+  paintStats = () => paint(getState().stats);
 }

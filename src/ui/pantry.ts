@@ -1,11 +1,24 @@
 import { FOODS, FOOD_KINDS, KIND_LABELS, type FoodKind } from '../content/foods';
 import { setPlateFoodById } from '../game/systems/plate';
-import { createSheet } from './sheet';
+import { createSheet, type Sheet } from './sheet';
 
-let openPanel: (() => void) | null = null;
+let pantrySheet: Sheet | null = null;
+let refresh: () => void = () => {};
+
+function showPantry(sheet: Sheet): void {
+  refresh();
+  sheet.open();
+}
 
 export function openPantry(): void {
-  openPanel?.();
+  if (!pantrySheet || pantrySheet.isOpen()) return;
+  showPantry(pantrySheet);
+}
+
+export function togglePantry(): void {
+  if (!pantrySheet) return;
+  if (pantrySheet.isOpen()) pantrySheet.close();
+  else showPantry(pantrySheet);
 }
 
 export function mountPantry(): void {
@@ -70,9 +83,9 @@ export function mountPantry(): void {
 
   sheet.body.append(tabs, grid);
 
-  openPanel = () => {
+  pantrySheet = sheet;
+  refresh = () => {
     paintTabs();
     paintGrid();
-    sheet.open();
   };
 }

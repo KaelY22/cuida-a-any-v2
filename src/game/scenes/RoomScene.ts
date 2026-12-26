@@ -23,7 +23,7 @@ export class RoomScene extends Phaser.Scene {
   private petting!: Petting;
   private offs: Array<() => void> = [];
   private forcedFace: AnyExpression | null = null;
-  private pointerDown = { x: 0, y: 0, moved: 0, active: false };
+  private pointerActive = false;
   private lastBackdropTransform = '';
   private transitioning = false;
 
@@ -128,7 +128,7 @@ export class RoomScene extends Phaser.Scene {
   private wireInput(): void {
     this.input.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
       const world = screenToWorld(this, pointer.x, pointer.y);
-      this.pointerDown = { x: pointer.x, y: pointer.y, moved: 0, active: true };
+      this.pointerActive = true;
       if (this.foodPlate && !getState().asleep && this.foodPlate.containsPoint(world.x, world.y)) {
         this.foodPlate.beginDrag(world.x, world.y);
         return;
@@ -138,28 +138,25 @@ export class RoomScene extends Phaser.Scene {
     });
 
     this.input.on('pointermove', (pointer: Phaser.Input.Pointer) => {
-      if (!this.pointerDown.active) return;
-      this.pointerDown.moved = Math.max(
-        this.pointerDown.moved,
-        Phaser.Math.Distance.Between(this.pointerDown.x, this.pointerDown.y, pointer.x, pointer.y),
-      );
       const world = screenToWorld(this, pointer.x, pointer.y);
+      this.game.canvas.style.cursor = !pointer.wasTouch && this.any.containsPoint(world.x, world.y) ? 'pointer' : '';
+      if (!this.pointerActive) return;
       if (this.foodPlate?.dragging) {
         this.foodPlate.drag(world.x, world.y, this.any.mouthWorld());
         return;
       }
+      this.petting.move(world.x, world.y);
       this.pan.move(pointer);
     });
 
     this.input.on('pointerup', (pointer: Phaser.Input.Pointer) => {
-      if (!this.pointerDown.active) return;
-      this.pointerDown.active = false;
-      const world = screenToWorld(this, pointer.x, pointer.y);
+      if (!this.pointerActive) return;
+      this.pointerActive = false;
       if (this.foodPlate?.dragging) {
         this.foodPlate.endDrag(this.any.mouthWorld());
         return;
       }
-      this.petting.end(world.x, world.y, this.pointerDown.moved);
+      this.petting.end();
       this.pan.end(pointer);
     });
   }
@@ -188,6 +185,7 @@ export class RoomScene extends Phaser.Scene {
   }
 
   private cleanup(): void {
+    this.game.canvas.style.cursor = '';
     this.scale.off('resize', this.onResize, this);
     this.input.off('pointerdown');
     this.input.off('pointermove');

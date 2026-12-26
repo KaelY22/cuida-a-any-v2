@@ -10,6 +10,7 @@ import { mountTopbar } from './ui/topbar';
 import { mountStatsPanel } from './ui/statsPanel';
 import { mountPantry } from './ui/pantry';
 import { mountDebugMenu } from './ui/debugMenu';
+import { mountShortcuts } from './ui/shortcuts';
 
 loadGame();
 applyOffline();
@@ -22,3 +23,4 @@ mountTopbar();
 const game = new Phaser.Game(gameConfig);
 setupDev(game);
 mountDebugMenu();
+mountShortcuts();
