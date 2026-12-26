@@ -14,9 +14,13 @@ Any's virtual pet, from-scratch rewrite (Phaser 3 + TS strict + Vite). Public re
 Full spec: `~/Proyectos/config/docs/cuida-any-v2.md` (global config repo). Corrections to it (12-26):
 
 - `any_somnolienta.webp` (formerly `any_sleep`) is the **sleepy expression** (low sueño), not the sleeping state. Sleeping reuses v1's `any_durmiendo.webp` (475×475).
-- No wardrobe / no `outfit`.
+- No wardrobe / no `outfit` (save v3 without `outfit`).
 - Backgrounds: plain CSS for now, elaborate versions later.
-- Food stats: reuse v1 values for now.
+- Food stats: reused v1 values. All **112** v1 foods copied (doc said 92); `kind` mapped: bebidas→bebida, dulces/helados/postres/panes→dulce, especiales→medicina (only stat: +22 salud), rest→comida. hunger/thirst = round(mid of v1 range), happiness per category (bebida 4, dulce 8, lacteos 5, frutas 3, verduras 3, resto 4).
+- Stat ids are ASCII: `hambre | sed | felicidad | sueno | salud` (doc wrote "sueño").
+- Expression priority: salud<30 enferma · sueno<20 **somnolienta** (new, from the reworked asset) · hambre<30||sed<30 enojada · felicidad<20 triste · felicidad<40 aburrida · else normal.
+- Bed tap toggles sleep/awake (`setAsleep(!asleep)`); wake also automatic when sueno≥100 (clock or offline).
+- `PER_MIN`/`ASLEEP_PER_MIN` are decay magnitudes (`stat -= rate*min`); negative rate recovers (asleep: sueno −12 → +12/min; felicidad −0.3; salud −0.1).
 
 ## STACK AND COMMANDS
 
@@ -31,18 +35,36 @@ Always run `check` + `build` before committing.
 ## TREE
 
 ```
-index.html                 #room-bg (CSS backdrop) + #game (Phaser parent)
-src/main.ts                new Phaser.Game(gameConfig)
-src/content/theme.ts       PALETTE, WORLD 2560×1440
-src/content/rooms.ts       RoomId 'sala', ROOM_ORDER, ROOMS (floorY, any{x,height}, petting, hotspots)
-src/game/config.ts         AUTO, parent 'game', transparent: true, Scale.RESIZE
-src/game/scenes/BootScene  preloads ANY_FRAMES → scene.start('Room', { roomId })
-src/game/scenes/RoomScene  sets #room-bg class, fitCamera, new Any, syncBackdrop on resize
-src/game/entities/Any.ts   ANY_FRAMES, class Any (sprite + shadow + breathing + setExpression)
-src/game/systems/camera.ts fitCamera (cover zoom)
-src/ui/styles/base.css     .room-bg 2560×1440 transform-origin 0 0, .room-bg--sala gradients
-public/assets/any/         any_*.webp 640×640 alpha + any_durmiendo.webp (v1)
-design/any_sheet.webp      reference sheet (not shipped)
+index.html                      #room-bg (CSS backdrop) + #game (Phaser parent)
+src/main.ts                     loadGame → applyOffline → watchAutosave → startClock → mount UI → Phaser.Game → setupDev
+src/content/theme.ts            PALETTE, WORLD 2560×1440
+src/content/stats.ts            StatId, INITIAL_STATS, STATS (name, color, inline SVG icon, hint, detached)
+src/content/foods.ts            FOODS (112), FOODS_BY_ID, FOOD_KINDS, KIND_LABELS, foodTexture(id)
+src/content/rooms.ts            RoomId, ROOM_ORDER, ROOMS (floorY, any{x,height}, petting, plate?, bed?, hotspots[])
+src/core/events.ts              typed event bus on/emit
+src/core/state.ts               save `any2_save` v3, setStats clamp, setRoom, setAsleep, watchAutosave
+src/core/simulate.ts            PER_MIN, ASLEEP_PER_MIN, decay(), applyOffline(), startClock()
+src/core/actions/eating.ts      feedAny(food) / feedById(id)
+src/core/actions/petting.ts     petAny() (+2 felicidad)
+src/game/config.ts              AUTO, parent 'game', transparent: true, Scale.RESIZE
+src/game/scenes/BootScene.ts    preloads ANY_FRAMES → scene.start('Room', { roomId: saved })
+src/game/scenes/RoomScene.ts    room setup, hotspots, input routing, fade transitions, syncBackdrop
+src/game/entities/Any.ts        ANY_FRAMES, POSES, expressionFor, class Any (breathing, mouth, eat, sleep, shadow)
+src/game/systems/camera.ts      fitCamera, worldToScreen, screenToWorld
+src/game/systems/pan.ts         touch pan + inertia, clamped
+src/game/systems/petting.ts     tap detection in petting rooms
+src/game/systems/plate.ts       FoodPlate (drag, BITE_RADIUS 230, lazy food textures, setPlateFoodById)
+src/ui/sheet.ts                 generic .sheet overlay
+src/ui/topbar.ts                gauges button + room nav
+src/ui/roomNav.ts               ‹ room ›
+src/ui/statsPanel.ts            «Cómo está Any»
+src/ui/pantry.ts                «Refri» tabs + grid → setPlateFoodById
+src/ui/styles/base.css          vars + .room-bg 2560×1440 + 3 room backdrops
+src/ui/styles/ui.css            topbar, gauges, sheets, stats rows, pantry
+src/dev/console.ts              window.dev
+public/assets/any/              9 frames 640×640 alpha + any_durmiendo.webp (v1, 475×475)
+public/assets/comida/           112 webp copied from v1
+design/any_sheet.webp           reference sheet (not shipped)
 ```
 
 ## GOTCHAS
@@ -51,8 +73,12 @@ design/any_sheet.webp      reference sheet (not shipped)
 - **CSS backdrop mirrors the camera**: `tx = W/2 - z*(scrollX + W/2)`, `ty = H/2 - z*(scrollY + H/2)`; `transform: translate(tx,ty) scale(z)` with `transform-origin: 0 0`.
 - Canvas is transparent (`transparent: true`) so the DOM backdrop shows through.
 - Phaser 3.90 `Sprite` has no `setDisplayHeight` → use `setScale`.
+- **Any.destroy while the scene shuts down** must not call `sprite.setTexture` (torn-down scene throws and aborts `scene.restart()` → black screen): `destroyed` flag guards + tweens killed only `if (tween.parent)`.
+- **Synthetic PointerEvent from page JS is ignored by Phaser**: input tests need CDP `Input.dispatchMouseEvent` / `dispatchTouchEvent` (`/tmp/opencode/any-v2/flow.js <desktop|mobile>`).
 - Headless check: `/tmp/opencode/any-v2/cdp.js <url> <jsExpr> <shot.png> [WxH]` (ungoogled chromium + CDP; sets viewport via Emulation, since headless window height ≠ viewport).
+- Hotspot zones use 10 px tolerance so a tap isn't confused with a drag; pan only starts with `pointer.wasTouch`, never with the mouse.
 
 ## STATE
 
-- **12-26 step 1**: repo + scaffold + sala CSS + Any idle with breathing + cover camera. Verified 1366×625 and 390×844.
+- **12-26 step 2**: full documented v2 rebuilt in one go (content, core, actions, game entities/systems/scenes, UI, dev console). `check` + `build` green. Desktop flow 1366×625: rooms/pantry (63 comida)/feed drag/stats/bed toggle/pet/expressions/autoWake/advance OK. Mobile 390×844: touch pan, sheets fit, pantry OK. Local only, no deploy.
+- **12-26 step 1**: repo + scaffold + sala CSS + Any idle with breathing + cover camera.

@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { ANY_FRAMES } from '../entities/Any';
+import { getState } from '../../core/state';
 
 export class BootScene extends Phaser.Scene {
   constructor() {
@@ -8,11 +9,11 @@ export class BootScene extends Phaser.Scene {
 
   preload(): void {
     for (const key of ANY_FRAMES) {
-      this.load.image(key, `/assets/any/${key}.webp`);
+      this.load.image(key, `${import.meta.env.BASE_URL}assets/any/${key}.webp`);
     }
   }
 
   create(): void {
-    this.scene.start('Room', { roomId: 'sala' });
+    this.scene.start('Room', { roomId: getState().roomId });
   }
 }

@@ -1,30 +1,84 @@
 import Phaser from 'phaser';
 import { ROOMS, type Room, type RoomId } from '../../content/rooms';
-import { Any } from '../entities/Any';
-import { fitCamera } from '../systems/camera';
+import { on } from '../../core/events';
+import { getState, setAsleep, setRoom } from '../../core/state';
+import { openPantry } from '../../ui/pantry';
+import { Any, expressionFor, type AnyExpression } from '../entities/Any';
+import { fitCamera, screenToWorld } from '../systems/camera';
+import { Pan } from '../systems/pan';
+import { Petting } from '../systems/petting';
+import { FoodPlate, PLATE_OFFSET_Y } from '../systems/plate';
+
+const HOTSPOT_TOLERANCE = 10;
+const FADE_MS = 160;
+const FADE_IN_MS = 180;
+const FADE_COLOR = { r: 20, g: 16, b: 28 };
 
 export class RoomScene extends Phaser.Scene {
   private room!: Room;
   any!: Any;
   private backdrop: HTMLElement | null = null;
+  private foodPlate: FoodPlate | null = null;
+  private pan!: Pan;
+  private petting!: Petting;
+  private offs: Array<() => void> = [];
+  private forcedFace: AnyExpression | null = null;
+  private pointerDown = { x: 0, y: 0, moved: 0, active: false };
+  private lastBackdropTransform = '';
+  private transitioning = false;
 
   constructor() {
     super('Room');
   }
 
   create(data: { roomId?: RoomId }): void {
-    const roomId = data.roomId ?? 'sala';
+    const roomId = data.roomId ?? getState().roomId;
     this.room = ROOMS[roomId];
+    setRoom(this.room.id);
+    this.transitioning = false;
+    this.forcedFace = null;
+    this.lastBackdropTransform = '';
+    this.offs = [];
 
     this.backdrop = document.getElementById('room-bg');
     if (this.backdrop) this.backdrop.className = `room-bg room-bg--${this.room.id}`;
 
     fitCamera(this);
     this.any = new Any(this, this.room.any.x, this.room.floorY, this.room.any.height);
+    if (getState().asleep) this.any.setSleeping(true, this.room.bed);
+    this.applyFace();
 
+    this.pan = new Pan(this);
+    this.petting = new Petting(this.any, this.room);
+    if (this.room.plate) {
+      this.foodPlate = new FoodPlate(this, this.room.any.x, this.room.floorY + PLATE_OFFSET_Y);
+    }
+
+    this.buildHotspots();
+    this.wireInput();
+    this.wireEvents();
     this.syncBackdrop();
+
     this.scale.on('resize', this.onResize, this);
-    this.events.once('shutdown', () => this.scale.off('resize', this.onResize, this));
+    this.cameras.main.fadeIn(FADE_IN_MS, FADE_COLOR.r, FADE_COLOR.g, FADE_COLOR.b);
+    this.events.once('shutdown', this.cleanup, this);
+  }
+
+  update(): void {
+    this.syncBackdrop();
+  }
+
+  forceFace(expression: AnyExpression | null): void {
+    this.forcedFace = expression;
+    this.applyFace();
+  }
+
+  private applyFace(): void {
+    if (this.forcedFace) {
+      this.any.setExpression(this.forcedFace);
+      return;
+    }
+    this.any.setExpression(expressionFor(getState().stats));
   }
 
   private onResize(): void {
@@ -40,6 +94,110 @@ export class RoomScene extends Phaser.Scene {
     const h = this.scale.height;
     const tx = w / 2 - z * (cam.scrollX + w / 2);
     const ty = h / 2 - z * (cam.scrollY + h / 2);
-    this.backdrop.style.transform = `translate(${tx}px, ${ty}px) scale(${z})`;
+    const transform = `translate(${tx}px, ${ty}px) scale(${z})`;
+    if (transform === this.lastBackdropTransform) return;
+    this.lastBackdropTransform = transform;
+    this.backdrop.style.transform = transform;
+  }
+
+  private buildHotspots(): void {
+    for (const hotspot of this.room.hotspots) {
+      const zone = this.add
+        .zone(hotspot.x + hotspot.width / 2, hotspot.y + hotspot.height / 2, hotspot.width, hotspot.height)
+        .setInteractive();
+      let startX = 0;
+      let startY = 0;
+      zone.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
+        startX = pointer.x;
+        startY = pointer.y;
+      });
+      zone.on('pointerup', (pointer: Phaser.Input.Pointer) => {
+        if (Phaser.Math.Distance.Between(startX, startY, pointer.x, pointer.y) <= HOTSPOT_TOLERANCE) {
+          this.handleHotspot(hotspot.id);
+        }
+      });
+    }
+  }
+
+  private handleHotspot(id: string): void {
+    if (this.transitioning) return;
+    if (id === 'nevera') openPantry();
+    else if (id === 'cama') setAsleep(!getState().asleep);
+  }
+
+  private wireInput(): void {
+    this.input.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
+      const world = screenToWorld(this, pointer.x, pointer.y);
+      this.pointerDown = { x: pointer.x, y: pointer.y, moved: 0, active: true };
+      if (this.foodPlate && !getState().asleep && this.foodPlate.containsPoint(world.x, world.y)) {
+        this.foodPlate.beginDrag(world.x, world.y);
+        return;
+      }
+      if (this.petting.begin(world.x, world.y)) return;
+      this.pan.begin(pointer);
+    });
+
+    this.input.on('pointermove', (pointer: Phaser.Input.Pointer) => {
+      if (!this.pointerDown.active) return;
+      this.pointerDown.moved = Math.max(
+        this.pointerDown.moved,
+        Phaser.Math.Distance.Between(this.pointerDown.x, this.pointerDown.y, pointer.x, pointer.y),
+      );
+      const world = screenToWorld(this, pointer.x, pointer.y);
+      if (this.foodPlate?.dragging) {
+        this.foodPlate.drag(world.x, world.y, this.any.mouthWorld());
+        return;
+      }
+      this.pan.move(pointer);
+    });
+
+    this.input.on('pointerup', (pointer: Phaser.Input.Pointer) => {
+      if (!this.pointerDown.active) return;
+      this.pointerDown.active = false;
+      const world = screenToWorld(this, pointer.x, pointer.y);
+      if (this.foodPlate?.dragging) {
+        this.foodPlate.endDrag(this.any.mouthWorld());
+        return;
+      }
+      this.petting.end(world.x, world.y, this.pointerDown.moved);
+      this.pan.end(pointer);
+    });
+  }
+
+  private wireEvents(): void {
+    this.offs.push(
+      on('stats:changed', () => this.applyFace()),
+      on('any:ate', () => this.any.playEat()),
+      on('any:mouth', (open) => this.any.openMouth(open)),
+      on('any:petted', () => this.any.react()),
+      on('any:slept', (asleep) => this.any.setSleeping(asleep, this.room.bed)),
+      on('room:go', (id) => this.goToRoom(id)),
+    );
+  }
+
+  private goToRoom(id: RoomId): void {
+    if (this.transitioning || id === this.room.id) return;
+    this.transitioning = true;
+    this.foodPlate?.cancelDrag();
+    this.pan.cancel();
+    this.petting.cancel();
+    this.cameras.main.fadeOut(FADE_MS, FADE_COLOR.r, FADE_COLOR.g, FADE_COLOR.b);
+    this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => {
+      this.scene.restart({ roomId: id });
+    });
+  }
+
+  private cleanup(): void {
+    this.scale.off('resize', this.onResize, this);
+    this.input.off('pointerdown');
+    this.input.off('pointermove');
+    this.input.off('pointerup');
+    for (const off of this.offs) off();
+    this.offs = [];
+    this.pan.cancel();
+    this.petting.cancel();
+    this.foodPlate?.destroy();
+    this.foodPlate = null;
+    this.any.destroy();
   }
 }
