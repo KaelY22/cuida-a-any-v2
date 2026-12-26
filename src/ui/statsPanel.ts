@@ -11,7 +11,7 @@ export function openStatsPanel(): void {
 
 export function mountStatsPanel(): void {
   const sheet = createSheet({ title: 'Cómo está Any', className: 'sheet--stats' });
-  const rows = new Map<StatId, { fill: HTMLElement; value: HTMLElement }>();
+  const rows = new Map<StatId, { row: HTMLElement; fill: HTMLElement; value: HTMLElement }>();
 
   for (const stat of STATS) {
     const row = document.createElement('div');
@@ -29,7 +29,7 @@ export function mountStatsPanel(): void {
       </div>`;
     const fill = row.querySelector<HTMLElement>('.stat-row__fill');
     const value = row.querySelector<HTMLElement>('.stat-row__value');
-    if (fill && value) rows.set(stat.id, { fill, value });
+    if (fill && value) rows.set(stat.id, { row, fill, value });
     sheet.body.append(row);
   }
 
@@ -38,6 +38,7 @@ export function mountStatsPanel(): void {
       const value = stats[id];
       row.fill.style.width = `${value}%`;
       row.value.textContent = String(Math.round(value));
+      row.row.classList.toggle('is-low', value < 30);
     }
   };
 

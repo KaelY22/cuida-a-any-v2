@@ -21,6 +21,8 @@ Full spec: `~/Proyectos/config/docs/cuida-any-v2.md` (global config repo). Corre
 - Expression priority: salud<30 enferma · sueno<20 **somnolienta** (new, from the reworked asset) · hambre<30||sed<30 enojada · felicidad<20 triste · felicidad<40 aburrida · else normal.
 - Bed tap toggles sleep/awake (`setAsleep(!asleep)`); wake also automatic when sueno≥100 (clock or offline).
 - `PER_MIN`/`ASLEEP_PER_MIN` are decay magnitudes (`stat -= rate*min`); negative rate recovers (asleep: sueno −12 → +12/min; felicidad −0.3; salud −0.1).
+- HUD (12-26, Kael asked to replace topbar + room nav): **cold vivid palette** (ink `#0f1c3a`, ink-hard `#12234d`, paper `#eef4ff`, accent `#2f6bff`, accent-deep `#1b3fc4`, ice `#9fe8ff`); stat colors hambre `#ff7a2f`, sed `#16a8ff`, felicidad `#ff5fa8`, sueno `#7b6bff`, salud `#1ecf70`. Topbar is a centered pill of 5 ring gauges (viewBox 48, r 20.5, stat-colored fills, icon counter-colored) with the room label pill above and the prev/next circular arrows flanking it. Icons are filled multi-color inline SVG (viewBox 32) with highlights/shading. Fonts self-hosted woff2: Space Grotesk (UI), Bricolage Grotesque (display/labels).
+- Debug menu (`src/ui/debugMenu.ts`): toggle with backquote, F9, or `?debug`/`#debug`; sliders/sets per stat, +1 min/+10 min/+1 h, llenar/vaciar, acariciar, dormir/despertar, forced face, room buttons, dar comida (select 112), guardar, reiniciar. Uses `window.dev`.
 
 ## STACK AND COMMANDS
 
@@ -55,12 +57,15 @@ src/game/systems/pan.ts         touch pan + inertia, clamped
 src/game/systems/petting.ts     tap detection in petting rooms
 src/game/systems/plate.ts       FoodPlate (drag, BITE_RADIUS 230, lazy food textures, setPlateFoodById)
 src/ui/sheet.ts                 generic .sheet overlay
-src/ui/topbar.ts                gauges button + room nav
-src/ui/roomNav.ts               ‹ room ›
-src/ui/statsPanel.ts            «Cómo está Any»
+src/ui/topbar.ts                centered stats pill (5 gauges) + room nav
+src/ui/roomNav.ts               label above + flanking ‹ › arrows
+src/ui/statsPanel.ts            «Cómo está Any» (is-low < 30)
 src/ui/pantry.ts                «Refri» tabs + grid → setPlateFoodById
-src/ui/styles/base.css          vars + .room-bg 2560×1440 + 3 room backdrops
+src/ui/debugMenu.ts             debug panel over window.dev (backquote / F9 / ?debug)
+src/ui/styles/base.css          @font-face + vars + .room-bg 2560×1440 + 3 cold room backdrops
 src/ui/styles/ui.css            topbar, gauges, sheets, stats rows, pantry
+src/ui/styles/debug.css         debug panel (own dark cold palette)
+src/assets/fonts/               space-grotesk.woff2, bricolage-grotesque.woff2 (self-hosted)
 src/dev/console.ts              window.dev
 public/assets/any/              9 frames 640×640 alpha + any_durmiendo.webp (v1, 475×475)
 public/assets/comida/           112 webp copied from v1
@@ -80,5 +85,6 @@ design/any_sheet.webp           reference sheet (not shipped)
 
 ## STATE
 
+- **12-26 step 3**: HUD replaced (centered 5-gauge pill, room label above, flanking arrows), cold vivid palette across UI/sheets/rooms, new filled remastered stat icons, display font self-hosted. Debug menu added (backquote/F9/?debug). `check` + `build` green; desktop + mobile flows pass; screenshots reviewed.
 - **12-26 step 2**: full documented v2 rebuilt in one go (content, core, actions, game entities/systems/scenes, UI, dev console). `check` + `build` green. Desktop flow 1366×625: rooms/pantry (63 comida)/feed drag/stats/bed toggle/pet/expressions/autoWake/advance OK. Mobile 390×844: touch pan, sheets fit, pantry OK. Local only, no deploy.
 - **12-26 step 1**: repo + scaffold + sala CSS + Any idle with breathing + cover camera.

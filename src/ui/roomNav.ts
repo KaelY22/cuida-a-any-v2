@@ -16,7 +16,8 @@ export function createRoomNav(): HTMLElement {
   prev.type = 'button';
   prev.className = 'room-nav__btn';
   prev.setAttribute('aria-label', 'Cuarto anterior');
-  prev.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg>';
+  prev.innerHTML =
+    '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.8 5.4 7.2 12l6.6 6.6"/></svg>';
 
   const label = document.createElement('span');
   label.className = 'room-nav__label';
@@ -25,10 +26,12 @@ export function createRoomNav(): HTMLElement {
   next.type = 'button';
   next.className = 'room-nav__btn';
   next.setAttribute('aria-label', 'Cuarto siguiente');
-  next.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 5.5 6.5 6.5-6.5 6.5"/></svg>';
+  next.innerHTML =
+    '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.2 5.4 16.8 12l-6.6 6.6"/></svg>';
 
   const paint = (id: RoomId): void => {
     label.textContent = ROOMS[id].name;
+    nav.dataset.room = id;
   };
 
   paint(getState().roomId);
