@@ -224,7 +224,7 @@ export class Bathroom {
   }
 
   private applySuds(): void {
-    if (this.destroyed) return;
+    if (this.destroyed || !this.any.isVisible()) return;
     const missing = SUDS_COUNT - this.bubbles.length;
     if (missing <= 0) return;
     const bounds = this.any.bounds();

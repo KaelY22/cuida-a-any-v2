@@ -99,6 +99,15 @@ export class Any {
     return this.sleeping;
   }
 
+  isVisible(): boolean {
+    return this.sprite.visible;
+  }
+
+  setHidden(hidden: boolean): void {
+    this.sprite.setVisible(!hidden);
+    this.shadow.setVisible(!hidden);
+  }
+
   getExpression(): AnyExpression {
     return this.expression;
   }
@@ -190,6 +199,7 @@ export class Any {
   }
 
   containsPoint(wx: number, wy: number): boolean {
+    if (!this.sprite.visible) return false;
     const b = this.bounds();
     return wx >= b.x && wx <= b.x + b.width && wy >= b.y && wy <= b.y + b.height + 8;
   }

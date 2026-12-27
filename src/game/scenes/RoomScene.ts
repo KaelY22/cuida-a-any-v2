@@ -61,7 +61,10 @@ export class RoomScene extends Phaser.Scene {
         .setDisplaySize(table.width, (table.width * TABLE_SOURCE_H) / TABLE_SOURCE_W)
         .setDepth(3);
     }
-    if (this.room.id === 'habitacion' && getState().asleep) this.any.setSleeping(true, this.room.bed);
+    if (getState().asleep) {
+      if (this.room.id === 'habitacion') this.any.setSleeping(true, this.room.bed);
+      else this.any.setHidden(true);
+    }
     this.applyFace();
 
     this.pan = new Pan(this);
@@ -207,6 +210,7 @@ export class RoomScene extends Phaser.Scene {
       on('any:slept', (asleep) => {
         if (this.room.id !== 'habitacion') {
           this.any.setSleeping(false);
+          this.any.setHidden(asleep);
           return;
         }
         this.any.setSleeping(asleep, this.room.bed);
