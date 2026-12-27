@@ -12,6 +12,8 @@ export class BootScene extends Phaser.Scene {
       this.load.image(key, `${import.meta.env.BASE_URL}assets/any/${key}.webp`);
     }
     this.load.image('table', `${import.meta.env.BASE_URL}assets/backgrounds/table.webp`);
+    this.load.image('soap', `${import.meta.env.BASE_URL}assets/temp/jabon.webp`);
+    this.load.image('shower', `${import.meta.env.BASE_URL}assets/temp/regadera.webp`);
   }
 
   create(): void {

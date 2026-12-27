@@ -71,16 +71,47 @@ body {
   transform-origin: 0 0;
   will-change: transform;
   pointer-events: none;
+  background-position: center;
+  background-size: 2560px 1440px;
+  background-repeat: no-repeat;
 }
 
-.room-bg--sala {
-  background: url('../../assets/backgrounds/sala.webp') center / 2560px 1440px no-repeat;
+.room-bg--sala.room-bg--dia {
+  background-image: url('../../assets/backgrounds/sala-dia.webp');
 }
 
-.room-bg--cocina {
-  background: url('../../assets/backgrounds/cocina.webp') center / 2560px 1440px no-repeat;
+.room-bg--sala.room-bg--noche {
+  background-image: url('../../assets/backgrounds/sala-noche.webp');
 }
 
-.room-bg--habitacion {
-  background: url('../../assets/backgrounds/habitacion.webp') center / 2560px 1440px no-repeat;
+.room-bg--cocina.room-bg--dia {
+  background-image: url('../../assets/backgrounds/cocina-dia.webp');
+}
+
+.room-bg--cocina.room-bg--noche {
+  background-image: url('../../assets/backgrounds/cocina-noche.webp');
+}
+
+.room-bg--habitacion.room-bg--dia {
+  background-image: url('../../assets/backgrounds/habitacion-dia.webp');
+}
+
+.room-bg--habitacion.room-bg--noche {
+  background-image: url('../../assets/backgrounds/habitacion-noche.webp');
+}
+
+.room-bg--vestidor.room-bg--dia {
+  background-image: url('../../assets/backgrounds/vestidor-dia.webp');
+}
+
+.room-bg--vestidor.room-bg--noche {
+  background-image: url('../../assets/backgrounds/vestidor-noche.webp');
+}
+
+.room-bg--bano.room-bg--dia {
+  background-image: url('../../assets/backgrounds/bano-dia.webp');
+}
+
+.room-bg--bano.room-bg--noche {
+  background-image: url('../../assets/backgrounds/bano-noche.webp');
 }

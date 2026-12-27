@@ -7,6 +7,7 @@ export const PER_MIN: Stats = {
   felicidad: 0.6,
   sueno: 4,
   salud: 0.25,
+  limpieza: 0.4,
 };
 
 export const ASLEEP_PER_MIN: Stats = {
@@ -15,6 +16,7 @@ export const ASLEEP_PER_MIN: Stats = {
   felicidad: -0.3,
   sueno: -12,
   salud: -0.1,
+  limpieza: 0.1,
 };
 
 export const NEGLECT_PER_MIN = 0.55;

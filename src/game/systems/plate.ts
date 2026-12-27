@@ -4,13 +4,13 @@ import { feedAny } from '../../core/actions/eating';
 import { emit } from '../../core/events';
 import { EAT_TOTAL_MS } from '../entities/Any';
 
-export const BITE_RADIUS = 110;
+export const BITE_RADIUS = 100;
 const DEFAULT_FOOD_ID = 'agua';
-const FOOD_SIZE = 170;
+const FOOD_SIZE = 145;
 const FOOD_CENTER_Y = -55;
-const HIT_HALF_W = 100;
-const HIT_TOP = -135;
-const HIT_BOTTOM = 55;
+const HIT_HALF_W = 88;
+const HIT_TOP = -120;
+const HIT_BOTTOM = 45;
 
 let lastFoodId: string = DEFAULT_FOOD_ID;
 let activePlate: FoodPlate | null = null;

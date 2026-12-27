@@ -1,14 +1,15 @@
-export type StatId = 'hambre' | 'sed' | 'felicidad' | 'sueno' | 'salud';
+export type StatId = 'hambre' | 'sed' | 'felicidad' | 'sueno' | 'limpieza' | 'salud';
 
 export type Stats = Record<StatId, number>;
 
-export const STAT_IDS: StatId[] = ['hambre', 'sed', 'felicidad', 'sueno', 'salud'];
+export const STAT_IDS: StatId[] = ['hambre', 'sed', 'felicidad', 'sueno', 'limpieza', 'salud'];
 
 export const INITIAL_STATS: Stats = {
   hambre: 40,
   sed: 40,
   felicidad: 90,
   sueno: 80,
+  limpieza: 100,
   salud: 100,
 };
 
@@ -82,6 +83,22 @@ export const STATS: StatDef[] = [
         '<path d="M12 22c1 .9 2.2.9 3.2 0" fill="none" stroke-width="1.5" stroke="#fff"/>' +
         '<path d="M25.6 4.2l.9 2 2 .9-2 .9-.9 2-.9-2-2-.9 2-.9Z" fill="#9fe8ff" stroke-width="1.1"/>' +
         '<path d="M28.6 12.4l.5 1.1 1.1.5-1.1.5-.5 1.1-.5-1.1-1.1-.5 1.1-.5Z" fill="#9fe8ff" stroke-width=".9"/>',
+    ),
+  },
+  {
+    id: 'limpieza',
+    name: 'Limpieza',
+    color: '#17bfae',
+    hint: 'Enjabónala y enjuágala en el baño.',
+    icon: icon(
+      '<rect x="5.2" y="16.4" width="21.6" height="10.4" rx="4.4" fill="#17bfae"/>' +
+        '<path d="M5.2 20.6c3.4-1.9 7-2.5 10.8-2s7.4 1.8 10.8 2" fill="none" stroke="#0e8c80" stroke-width="1.8"/>' +
+        '<path d="M8.4 18.8c2.7-1.2 5.4-1.5 8-1.2" fill="none" stroke="#fff" stroke-width="1.8"/>' +
+        '<circle cx="10.2" cy="10.2" r="4.2" fill="#bfefff"/>' +
+        '<path d="M7.2 8.6a2.6 2.6 0 0 1 2.3-1.4" fill="none" stroke="#fff" stroke-width="1.5"/>' +
+        '<circle cx="19.4" cy="8.4" r="3" fill="#8fe3f7"/>' +
+        '<circle cx="25.2" cy="11.8" r="2" fill="#8fe3f7"/>' +
+        '<circle cx="16.6" cy="24" r="1.2" fill="#0e8c80" stroke="none"/>',
     ),
   },
   {

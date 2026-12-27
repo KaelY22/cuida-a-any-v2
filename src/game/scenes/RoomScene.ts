@@ -1,9 +1,12 @@
 import Phaser from 'phaser';
 import { ROOMS, type Room, type RoomId } from '../../content/rooms';
+import { backdropClassName, watchDayPhase, type DayPhase } from '../../core/daynight';
 import { on } from '../../core/events';
 import { getState, setAsleep, setRoom } from '../../core/state';
 import { openPantry } from '../../ui/pantry';
+import { openWardrobe } from '../../ui/wardrobe';
 import { Any, expressionFor, type AnyExpression } from '../entities/Any';
+import { Bathroom } from '../systems/bathroom';
 import { fitCamera, screenToWorld } from '../systems/camera';
 import { Pan } from '../systems/pan';
 import { Petting } from '../systems/petting';
@@ -20,7 +23,9 @@ export class RoomScene extends Phaser.Scene {
   private room!: Room;
   any!: Any;
   private backdrop: HTMLElement | null = null;
+  private stopDayWatch: (() => void) | null = null;
   private foodPlate: FoodPlate | null = null;
+  private bathroom: Bathroom | null = null;
   private pan!: Pan;
   private petting!: Petting;
   private offs: Array<() => void> = [];
@@ -43,7 +48,7 @@ export class RoomScene extends Phaser.Scene {
     this.offs = [];
 
     this.backdrop = document.getElementById('room-bg');
-    if (this.backdrop) this.backdrop.className = `room-bg room-bg--${this.room.id}`;
+    this.stopDayWatch = watchDayPhase((phase) => this.paintBackdrop(phase));
 
     fitCamera(this);
     this.any = new Any(this, this.room.any.x, this.room.floorY, this.room.any.height);
@@ -56,13 +61,16 @@ export class RoomScene extends Phaser.Scene {
         .setDisplaySize(table.width, (table.width * TABLE_SOURCE_H) / TABLE_SOURCE_W)
         .setDepth(3);
     }
-    if (getState().asleep) this.any.setSleeping(true, this.room.bed);
+    if (this.room.id === 'habitacion' && getState().asleep) this.any.setSleeping(true, this.room.bed);
     this.applyFace();
 
     this.pan = new Pan(this);
     this.petting = new Petting(this.any, this.room);
     if (this.room.plate) {
       this.foodPlate = new FoodPlate(this, this.room.plate.x, this.room.plate.y);
+    }
+    if (this.room.id === 'bano' && this.room.bath) {
+      this.bathroom = new Bathroom(this, this.any, this.room.bath);
     }
 
     this.buildHotspots();
@@ -75,13 +83,19 @@ export class RoomScene extends Phaser.Scene {
     this.events.once('shutdown', this.cleanup, this);
   }
 
-  update(): void {
+  update(time: number, delta: number): void {
     this.syncBackdrop();
+    this.bathroom?.update(time, delta);
   }
 
   forceFace(expression: AnyExpression | null): void {
     this.forcedFace = expression;
     this.applyFace();
+  }
+
+  private paintBackdrop(phase: DayPhase): void {
+    if (!this.backdrop) return;
+    this.backdrop.className = backdropClassName(this.room.id, phase);
   }
 
   private applyFace(): void {
@@ -134,12 +148,14 @@ export class RoomScene extends Phaser.Scene {
     if (this.transitioning) return;
     if (id === 'nevera') openPantry();
     else if (id === 'cama') setAsleep(!getState().asleep);
+    else if (id === 'armario') openWardrobe();
   }
 
   private wireInput(): void {
     this.input.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
       const world = screenToWorld(this, pointer.x, pointer.y);
       this.pointerActive = true;
+      if (this.bathroom?.pointerDown(world.x, world.y)) return;
       if (this.foodPlate && !getState().asleep && this.foodPlate.containsPoint(world.x, world.y)) {
         this.foodPlate.beginDrag(world.x, world.y);
         return;
@@ -150,7 +166,12 @@ export class RoomScene extends Phaser.Scene {
 
     this.input.on('pointermove', (pointer: Phaser.Input.Pointer) => {
       const world = screenToWorld(this, pointer.x, pointer.y);
-      this.game.canvas.style.cursor = !pointer.wasTouch && this.any.containsPoint(world.x, world.y) ? 'pointer' : '';
+      if (this.bathroom?.isBusy()) {
+        this.bathroom.pointerMove(world.x, world.y);
+        return;
+      }
+      const overInteractive = this.any.containsPoint(world.x, world.y) || this.bathroom?.overObject(world.x, world.y) === true;
+      this.game.canvas.style.cursor = !pointer.wasTouch && overInteractive ? 'pointer' : '';
       if (!this.pointerActive) return;
       if (this.foodPlate?.dragging) {
         this.foodPlate.drag(world.x, world.y, this.any.mouthWorld());
@@ -163,6 +184,11 @@ export class RoomScene extends Phaser.Scene {
     this.input.on('pointerup', (pointer: Phaser.Input.Pointer) => {
       if (!this.pointerActive) return;
       this.pointerActive = false;
+      if (this.bathroom?.isBusy()) {
+        const world = screenToWorld(this, pointer.x, pointer.y);
+        this.bathroom.pointerUp(world.x, world.y);
+        return;
+      }
       if (this.foodPlate?.dragging) {
         this.foodPlate.endDrag(this.any.mouthWorld());
         return;
@@ -178,7 +204,13 @@ export class RoomScene extends Phaser.Scene {
       on('any:ate', () => this.any.playEat()),
       on('any:mouth', (open) => this.any.openMouth(open)),
       on('any:petted', () => this.any.react()),
-      on('any:slept', (asleep) => this.any.setSleeping(asleep, this.room.bed)),
+      on('any:slept', (asleep) => {
+        if (this.room.id !== 'habitacion') {
+          this.any.setSleeping(false);
+          return;
+        }
+        this.any.setSleeping(asleep, this.room.bed);
+      }),
       on('room:go', (id) => this.goToRoom(id)),
     );
   }
@@ -187,6 +219,7 @@ export class RoomScene extends Phaser.Scene {
     if (this.transitioning || id === this.room.id) return;
     this.transitioning = true;
     this.foodPlate?.cancelDrag();
+    this.bathroom?.cancel();
     this.pan.cancel();
     this.petting.cancel();
     this.cameras.main.fadeOut(FADE_MS, FADE_COLOR.r, FADE_COLOR.g, FADE_COLOR.b);
@@ -197,6 +230,8 @@ export class RoomScene extends Phaser.Scene {
 
   private cleanup(): void {
     this.game.canvas.style.cursor = '';
+    this.stopDayWatch?.();
+    this.stopDayWatch = null;
     this.scale.off('resize', this.onResize, this);
     this.input.off('pointerdown');
     this.input.off('pointermove');
@@ -205,6 +240,8 @@ export class RoomScene extends Phaser.Scene {
     this.offs = [];
     this.pan.cancel();
     this.petting.cancel();
+    this.bathroom?.destroy();
+    this.bathroom = null;
     this.foodPlate?.destroy();
     this.foodPlate = null;
     this.any.destroy();
