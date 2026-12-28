@@ -266,6 +266,87 @@ function drawGarden(ctx: CanvasRenderingContext2D, style: PhaseStyle, g: Rect, h
   }
 }
 
+function drawTown(ctx: CanvasRenderingContext2D, style: PhaseStyle, g: Rect, horizon: number): void {
+  const w = g.x2 - g.x1;
+  const h = g.y2 - horizon;
+  const tint = style.tint;
+  const night = style.id === 'noche';
+
+  ctx.fillStyle = style.sky.hills[0];
+  ctx.beginPath();
+  ctx.moveTo(g.x1, horizon + 2);
+  ctx.quadraticCurveTo(g.x1 + w * 0.22, horizon - 22, g.x1 + w * 0.44, horizon - 8);
+  ctx.quadraticCurveTo(g.x1 + w * 0.68, horizon - 24, g.x2 + 4, horizon - 4);
+  ctx.lineTo(g.x2 + 4, horizon + 26);
+  ctx.lineTo(g.x1, horizon + 26);
+  ctx.closePath();
+  ctx.fill();
+
+  const grass = ctx.createLinearGradient(0, horizon - 4, 0, g.y2);
+  grass.addColorStop(0, style.sky.groundTop);
+  grass.addColorStop(1, style.sky.groundBottom);
+  ctx.fillStyle = grass;
+  ctx.fillRect(g.x1, horizon - 2, w, h + 4);
+
+  ctx.fillStyle = style.sky.hills[1];
+  for (const [u, r] of [[0.08, 8], [0.95, 9]] as const) {
+    ctx.beginPath();
+    ctx.arc(g.x1 + w * u, horizon + 2, r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  const baseY = horizon + Math.max(7, h * 0.36);
+  const houses: Array<{ u: number; hw: number; wallH: number; roofH: number; wall: string; roof: string }> = [
+    { u: 0.22, hw: 0.2, wallH: 0.2, roofH: 0.14, wall: '#ecdfcb', roof: '#b8866d' },
+    { u: 0.52, hw: 0.24, wallH: 0.25, roofH: 0.16, wall: '#f2e7d6', roof: '#a97861' },
+    { u: 0.8, hw: 0.21, wallH: 0.21, roofH: 0.14, wall: '#e5d5bd', roof: '#c29276' },
+  ];
+  for (const house of houses) {
+    const hw = w * house.hw;
+    const x = g.x1 + w * house.u - hw / 2;
+    const wallH = h * house.wallH + 8;
+    const roofH = h * house.roofH + 7;
+    const top = baseY - wallH;
+    ctx.fillStyle = tinted(house.wall, tint);
+    ctx.fillRect(x, top, hw, wallH);
+    ctx.strokeStyle = withAlpha('#4a3629', 0.32);
+    ctx.lineWidth = 1.4;
+    ctx.strokeRect(x, top, hw, wallH);
+    ctx.fillStyle = tinted(house.roof, tint);
+    ctx.beginPath();
+    ctx.moveTo(x - hw * 0.1, top + 1);
+    ctx.lineTo(x + hw / 2, top - roofH);
+    ctx.lineTo(x + hw * 1.1, top + 1);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = withAlpha('#4a3629', 0.36);
+    ctx.stroke();
+    const winW = Math.max(3, hw * 0.2);
+    const winH = Math.max(3, wallH * 0.3);
+    const winY = top + wallH * 0.28;
+    ctx.fillStyle = night ? withAlpha('#ffd58a', 0.95) : tinted('#b4d2df', tint);
+    ctx.fillRect(x + hw * 0.24, winY, winW, winH);
+    ctx.fillRect(x + hw * 0.62, winY, winW, winH);
+    if (house.u === 0.52) {
+      ctx.fillStyle = tinted(house.roof, tint);
+      ctx.fillRect(x + hw * 0.74, top - roofH * 0.78, Math.max(3, hw * 0.12), roofH * 0.6);
+    }
+  }
+
+  ctx.strokeStyle = withAlpha(tinted('#7b8267', tint), 0.55);
+  ctx.lineWidth = 1.6;
+  ctx.lineCap = 'round';
+  for (const [u, v] of [[0.36, 0.22], [0.4, 0.18]] as const) {
+    const bx = g.x1 + w * u;
+    const by = horizon - h * v - 8;
+    ctx.beginPath();
+    ctx.moveTo(bx - 4, by + 2);
+    ctx.quadraticCurveTo(bx - 1.5, by - 1.5, bx, by);
+    ctx.quadraticCurveTo(bx + 1.5, by - 1.5, bx + 4, by + 2);
+    ctx.stroke();
+  }
+}
+
 function drawExterior(ctx: CanvasRenderingContext2D, spec: ShellSpec, style: PhaseStyle): void {
   const g = glassRect(spec);
   const gh = g.y2 - g.y1;
@@ -278,6 +359,8 @@ function drawExterior(ctx: CanvasRenderingContext2D, spec: ShellSpec, style: Pha
   drawSky(ctx, style, g, horizon);
   if (spec.window.view === 'garden') {
     drawGarden(ctx, style, g, horizon);
+  } else if (spec.window.view === 'town') {
+    drawTown(ctx, style, g, horizon);
   } else {
     drawHills(ctx, style, g, horizon);
     drawGround(ctx, style, g, horizon);

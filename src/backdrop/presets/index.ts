@@ -3,6 +3,7 @@ import type { PhaseStyle } from '../lighting';
 import type { ShellSpec } from '../shells';
 import { drawSalaShellDecor, drawSalaFloor, drawSalaFurniture } from './sala';
 import { drawCocinaShellDecor, drawCocinaFloor, drawCocinaFurniture, drawCocinaForeground } from './cocina';
+import { drawHabitacionShellDecor, drawHabitacionFloor, drawHabitacionFurniture } from './habitacion';
 
 export interface RoomArt {
   shellDecor: (ctx: CanvasRenderingContext2D, spec: ShellSpec, style: PhaseStyle) => void;
@@ -22,5 +23,10 @@ export const ROOM_ART: Partial<Record<RoomId, RoomArt>> = {
     floor: drawCocinaFloor,
     furniture: drawCocinaFurniture,
     foreground: drawCocinaForeground,
+  },
+  habitacion: {
+    shellDecor: drawHabitacionShellDecor,
+    floor: drawHabitacionFloor,
+    furniture: drawHabitacionFurniture,
   },
 };

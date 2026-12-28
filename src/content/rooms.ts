@@ -52,7 +52,7 @@ export const ROOMS: Record<RoomId, Room> = {
     id: 'habitacion',
     name: 'Habitación',
     floorY: 1290,
-    any: { x: 1220, height: 640 },
+    any: { x: 1280, height: 640 },
     petting: false,
     bed: { x: 2220, y: 1220 },
     hotspots: [{ id: 'cama', label: 'Cama', x: 1870, y: 640, width: 670, height: 650 }],

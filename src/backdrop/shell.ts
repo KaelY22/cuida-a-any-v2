@@ -444,11 +444,24 @@ const DOOR_INNER = '#f2ece0';
 const DOOR_INNER_LO = '#ddd4c4';
 const HANDLE = '#c9b089';
 
-export function drawInteriorDoor(ctx: CanvasRenderingContext2D, spec: ShellSpec, style: PhaseStyle): void {
+export interface InteriorDoorOpts {
+  side?: 'right' | 'left';
+  z1?: number;
+  z2?: number;
+}
+
+export function drawInteriorDoor(
+  ctx: CanvasRenderingContext2D,
+  spec: ShellSpec,
+  style: PhaseStyle,
+  opts: InteriorDoorOpts = {},
+): void {
   const cam = spec.camera;
-  const x = spec.width / 2 - 0.02;
-  const z1 = 3.1;
-  const z2 = 4.0;
+  const side = opts.side ?? 'right';
+  const x = side === 'right' ? spec.width / 2 - 0.02 : -spec.width / 2 + 0.02;
+  const inset = side === 'right' ? -0.005 : 0.005;
+  const z1 = opts.z1 ?? 3.1;
+  const z2 = opts.z2 ?? 4.0;
   const yTop = 2.02;
   const pad = 0.075;
   const tint = style.tint;
@@ -465,7 +478,7 @@ export function drawInteriorDoor(ctx: CanvasRenderingContext2D, spec: ShellSpec,
   fillQuad(ctx, pts(z1 + 0.14, z2 - 0.14, 0.22, 0.78), tinted(DOOR_INNER_LO, tint), withAlpha(style.interior.outline, 0.42), 2.4, 5);
   const hz = z1 + 0.15;
   const hy = 1.0;
-  const rose = pp(cam, x - 0.005, hy, hz);
+  const rose = pp(cam, x + inset, hy, hz);
   ctx.beginPath();
   ctx.arc(rose[0], rose[1], 7, 0, Math.PI * 2);
   ctx.fillStyle = tinted(HANDLE, tint);
@@ -473,8 +486,8 @@ export function drawInteriorDoor(ctx: CanvasRenderingContext2D, spec: ShellSpec,
   ctx.strokeStyle = seam;
   ctx.lineWidth = 2.4;
   ctx.stroke();
-  const leverA = pp(cam, x - 0.01, hy, hz);
-  const leverB = pp(cam, x - 0.01, hy, hz + 0.1);
+  const leverA = pp(cam, x + inset, hy, hz);
+  const leverB = pp(cam, x + inset, hy, hz + 0.1);
   strokePts(ctx, [leverA, leverB], seam, 9);
   strokePts(ctx, [leverA, leverB], tinted(HANDLE, tint), 5);
 }

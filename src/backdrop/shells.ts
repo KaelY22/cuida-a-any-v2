@@ -8,7 +8,7 @@ export interface WindowSpec {
   y2: number;
   mullions: number[];
   frame: number;
-  view?: 'hills' | 'garden';
+  view?: 'hills' | 'garden' | 'town';
 }
 
 export interface CurtainSpec {
@@ -86,10 +86,10 @@ export const ROOM_SHELLS: Record<RoomId, ShellSpec> = {
   },
   habitacion: shellFor(
     'habitacion',
-    { x1: -1.7, x2: -0.3, y1: 1.02, y2: 2.38, mullions: [-1.0], frame: 0.05 },
+    { x1: 0.18, x2: 1.22, y1: 1.18, y2: 2.42, mullions: [0.7], frame: 0.05, view: 'town' },
     [
-      { from: -2.14, to: -1.66, top: 2.5, bottom: 0.02, folds: 4 },
-      { from: -0.34, to: 0.14, top: 2.5, bottom: 0.02, folds: 4 },
+      { from: 0.0, to: 0.2, top: 2.5, bottom: 0.03, folds: 3 },
+      { from: 1.2, to: 1.4, top: 2.5, bottom: 0.03, folds: 3 },
     ],
   ),
   vestidor: shellFor('vestidor', { x1: 0.45, x2: 1.85, y1: 1.05, y2: 2.4, mullions: [1.15], frame: 0.05 }, []),
