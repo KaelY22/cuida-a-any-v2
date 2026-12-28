@@ -2,6 +2,7 @@ import type Phaser from 'phaser';
 import { feedAny } from '../core/actions/eating';
 import { petAny } from '../core/actions/petting';
 import { emit } from '../core/events';
+import { setTimeOverride } from '../core/daynight';
 import { decay } from '../core/simulate';
 import { addStat, getState, resetSave, saveGame, setAsleep, setStat, setStats } from '../core/state';
 import { FOODS, FOODS_BY_ID } from '../content/foods';
@@ -24,6 +25,7 @@ export interface DevApi {
   foods(): string[];
   room(id: RoomId): void;
   sleep(asleep: boolean): void;
+  hour(hour: number | null): void;
   save(): void;
   reset(): void;
 }
@@ -70,6 +72,7 @@ export function setupDev(game: Phaser.Game): void {
       emit('room:go', id);
     },
     sleep: (asleep) => setAsleep(asleep),
+    hour: (hour) => setTimeOverride(hour),
     save: () => saveGame(),
     reset: () => {
       resetSave();

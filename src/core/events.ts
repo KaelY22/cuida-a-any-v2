@@ -10,6 +10,7 @@ export interface EventMap {
   'any:mouth': boolean;
   'room:go': RoomId;
   'any:slept': boolean;
+  'background:changed': string | null;
 }
 
 type Handler<K extends keyof EventMap> = (payload: EventMap[K]) => void;

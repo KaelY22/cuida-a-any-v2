@@ -1,6 +1,7 @@
 import { FOODS, FOOD_KINDS, KIND_LABELS } from '../content/foods';
 import { ROOM_ORDER, ROOMS, type RoomId } from '../content/rooms';
 import { STATS, type StatId, type Stats } from '../content/stats';
+import { currentHour, dayPhase, getHourOverride, setTimeOverride } from '../core/daynight';
 import { on } from '../core/events';
 import { getState } from '../core/state';
 import type { AnyExpression } from '../game/entities/Any';
@@ -89,6 +90,35 @@ export function mountDebugMenu(): void {
   stateRow.append(fillButton, drainButton, petButton, sleepButton);
   statsSection.append(stateRow);
 
+  const hourSection = make('section', 'debug__section');
+  hourSection.append(make('h3', 'debug__heading', 'Hora del día'));
+  const hourRow = make('div', 'debug__row');
+  const hourSlider = document.createElement('input');
+  hourSlider.type = 'range';
+  hourSlider.min = '0';
+  hourSlider.max = '23';
+  hourSlider.step = '1';
+  hourSlider.className = 'debug__slider debug__slider--hour';
+  const hourValue = make('span', 'debug__value debug__value--hour', '');
+  const realButton = make('button', 'debug__btn', 'Reloj real');
+  realButton.type = 'button';
+  realButton.addEventListener('click', () => {
+    setTimeOverride(null);
+    paintHour();
+  });
+  hourSlider.addEventListener('input', () => {
+    setTimeOverride(Number(hourSlider.value));
+    paintHour();
+  });
+  function paintHour(): void {
+    const hour = currentHour();
+    hourSlider.value = String(hour);
+    hourValue.textContent = `${String(hour).padStart(2, '0')}:00 · ${dayPhase() === 'dia' ? 'día' : 'noche'}`;
+    realButton.classList.toggle('is-active', getHourOverride() === null);
+  }
+  hourRow.append(hourSlider, hourValue, realButton);
+  hourSection.append(hourRow);
+
   const faceRow = make('div', 'debug__row debug__row--wrap');
   const faceButtons = new Map<AnyExpression | null, HTMLButtonElement>();
   const paintFace = (active: AnyExpression | null): void => {
@@ -160,7 +190,7 @@ export function mountDebugMenu(): void {
   });
   footer.append(saveButton, resetButton);
 
-  body.append(statsSection, footer);
+  body.append(statsSection, hourSection, footer);
   root.append(header, body);
   app.append(root);
 
@@ -175,6 +205,7 @@ export function mountDebugMenu(): void {
       entry.value.textContent = String(Math.round(stats[id]));
     }
     paintSleep(getState().asleep);
+    paintHour();
   };
   const toggle = (): void => {
     if (root.hidden) show();

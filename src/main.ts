@@ -3,6 +3,7 @@ import './ui/styles/base.css';
 import './ui/styles/ui.css';
 import './ui/styles/interiors.css';
 import './ui/styles/debug.css';
+import './ui/styles/settings.css';
 import { gameConfig } from './game/config';
 import { setupDev } from './dev/console';
 import { loadGame, watchAutosave } from './core/state';
@@ -12,6 +13,7 @@ import { mountStatsPanel } from './ui/statsPanel';
 import { mountPantry } from './ui/pantry';
 import { mountWardrobe } from './ui/wardrobe';
 import { mountDebugMenu } from './ui/debugMenu';
+import { mountSettings } from './ui/settings';
 import { mountShortcuts } from './ui/shortcuts';
 
 loadGame();
@@ -22,6 +24,7 @@ mountStatsPanel();
 mountPantry();
 mountWardrobe();
 mountTopbar();
+mountSettings();
 
 const game = new Phaser.Game(gameConfig);
 setupDev(game);

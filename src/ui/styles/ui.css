@@ -283,8 +283,31 @@ button:focus-visible {
   }
 }
 
+@media (max-width: 719px) {
+  .topbar {
+    left: calc(50% - 20px);
+    column-gap: 5px;
+  }
+
+  .gauge {
+    width: 36px;
+    height: 36px;
+  }
+
+  .gauge__icon {
+    width: 19px;
+    height: 19px;
+  }
+
+  .room-nav__btn {
+    width: 36px;
+    height: 36px;
+  }
+}
+
 @media (max-width: 359px) {
   .topbar {
+    left: calc(50% - 17px);
     column-gap: 4px;
   }
 

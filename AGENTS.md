@@ -47,7 +47,8 @@ src/content/stats.ts            StatId, INITIAL_STATS, STATS (name, color, inlin
 src/content/foods.ts            FOODS (112), FOODS_BY_ID, FOOD_KINDS, KIND_LABELS, foodTexture(id)
 src/content/rooms.ts            RoomId, ROOM_ORDER, ROOMS (floorY, any{x,height}, petting, plate?{x,y}, table?{x,y,width}, bed?{x,y}, bath?{soap,shower}, hotspots[])
 src/content/outfits.ts          Outfit, OUTFITS = [] (empty by spec; wardrobe ready)
-src/core/daynight.ts            dayPhase(), backdropClassName(), watchDayPhase() (07–19 día, always)
+src/content/backgrounds.ts      BackgroundOption + BACKGROUNDS = [] (empty; settings list ready)
+src/core/daynight.ts            currentHour(), dayPhase(), getHourOverride()/setTimeOverride(), backdropClassName(), watchDayPhase() (07–19 día; override in-memory for debug)
 src/core/events.ts              typed event bus on/emit
 src/core/state.ts               save `any2_save` v3 (+ fullUntil holds), FULL_HOLD_MS 5 min, setStats (sets/clears stats at 100 hold), setRoom, setAsleep, watchAutosave
 src/core/simulate.ts            PER_MIN, ASLEEP_PER_MIN (incl. limpieza), decay(), applyOffline(), startClock()
@@ -70,9 +71,11 @@ src/ui/shortcuts.ts             keyboard shortcuts (arrows/A D, E, R, S)
 src/ui/statsPanel.ts            «Cómo está Any» (is-low < 30)
 src/ui/pantry.ts                «Refri» realistic interior sheet → setPlateFoodById
 src/ui/wardrobe.ts              «Armario» closet sheet; renders OUTFITS or empty state
-src/ui/debugMenu.ts             debug panel over window.dev (backquote / F9 / ?debug)
+src/ui/debugMenu.ts             debug panel over window.dev (backquote / F9 / ?debug) + «Hora del día» slider 0–23 / Reloj real
+src/ui/settings.ts              settings gear FAB (top-right) + «Configuración» sheet + «Background» empty list sheet
 src/ui/styles/base.css          @font-face + vars (warm) + .room-bg 2560×1440 + 10 background images (5 rooms × día/noche)
-src/ui/styles/ui.css            topbar, gauges, sheets, stats rows, pantry
+src/ui/styles/ui.css            topbar, gauges, sheets, stats rows, pantry (topbar shifted left <720px to make room for gear)
+src/ui/styles/settings.css      gear FAB + settings item + backgrounds empty state
 src/ui/styles/interiors.css     fridge + wardrobe interior styles (redesigned sheets)
 src/ui/styles/debug.css         debug panel (own dark chocolate palette)
 src/assets/fonts/               space-grotesk.woff2, bricolage-grotesque.woff2 (self-hosted)
@@ -100,6 +103,8 @@ design/any_sheet.webp           reference sheet (not shipped)
 - Hotspot zones use 10 px tolerance so a tap isn't confused with a drag; pan only starts with `pointer.wasTouch`, never with the mouse. In `bano`, bathroom objects intercept pointerdown before plate/petting/pan; pointermove/up route to Bathroom while dragging.
 
 ## STATE
+
+- **12-28 step 11 (settings + hora debug)**: save v4 con `background: string | null` (`setBackground` guarda y emite `background:changed`); `src/content/backgrounds.ts` con `BACKGROUNDS = []`; botón engrane `.settings-fab` arriba a la derecha → sheet «Configuración» con botón «Background» (brocha) → sheet con estado vacío «Sin fondos disponibles»; topbar se desplaza a la izquierda en <720px (gauges 36px) para no chocar con el engrane (probado 1366×625, 390×844, 320×640). Debug: sección «Hora del día» con slider 0–23 + «Reloj real» (`setTimeOverride` en `daynight.ts`, watchers reaccionan al instante; `window.dev.hour()`). Deploy a Pages `cuida-a-any`. Pendiente: fondos reales + integración del backdrop procedural (aún no).
 
 - **12-28 step 9 (sprites reales del baño)**: reemplazados los placeholders `public/assets/temp/` (borrado) por sprites de Pou recoloreados a la paleta cálida: jabón = `soaps/200/red.png` (barra redondeada, 224×183 trimmed) y regadera = `showers/100/red.png` (141×225) en `public/assets/bath/{jabon,regadera}.webp`; recoloreo por LUT de luminancia red→crema/caramel (`#2f160d`→`#a24e24`→`#ffd8b4`→`#fff2e0`), con la cara gris de la regadera mapeada aparte para conservar los puntos (`#ffe7ce` / `#ac582a`); `BootScene` carga `assets/bath/`. `bathroom.ts`: jabón display 160×131 origin (0.5,1), hitbox `SOAP_HALF {68,60}` / `SOAP_OFFSET_Y -66`; regadera display 138×220 origin (0.5,1), hitbox `SHOWER_HALF {62,100}` / `SHOWER_OFFSET_Y -110`; gotas salen de la cara de la regadera (`SHOWER_HEAD_X 18`, `SHOWER_HEAD_Y -142`). `rooms.ts` bano: jabón `{x:1035,y:1288}` (corrido 25 px a la derecha para caber en el crop móvil x≥948), regadera `{x:1530,y:1288}`. Burbujas progresivas (mismo 12-28): al arrastrar el jabón sobre Any se crean de una en una cada 45 ms (`SOAP_SUDS_MS`, `soapAccum`, `addSudsAt` con jitter y clamp al bounds) hasta 20; al soltar ya no se aplican todas de golpe (`pointerUp` solo llama `applySuds()` si fue tap `!moved`, que sigue llenando las 20 de una vez); tocando el jabón sin arrastrar sigue funcionando igual. Verificado headless 1366×625 + 390×844 (sprites completos en ambos) y drag real de jabón (burbujas visibles durante el drag, antes de soltar) + regadera sobre Any (burbujas caen, limpieza +5 c/u). `check` + `build` verdes; **deploy 12-28** al proyecto Pages existente `cuida-a-any` (producción `main`, deployment `20a51bb3-270c-495c-9de1-9dc2ebd60f40`, 147 assets, https://cuida-a-any.pages.dev, verificado en vivo: HTML 200 + assets `index-f3vWzKd0.js` / `index-CQXLJdI5.css` 200; primer fetch de `/` puede salir con HTML cacheado del edge, con cache-buster sirve el nuevo).
 - **12-28 step 10 (deploy)**: push de audio/feeding (steps 8), sprites reales del baño y burbujas progresivas (step 9) a https://cuida-a-any.pages.dev; deployment `20a51bb3` (commit `f174655`), 147 assets, sin SW. `check`/`build` verdes.

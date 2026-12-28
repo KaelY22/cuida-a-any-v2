@@ -3,7 +3,7 @@ import { ROOMS, type RoomId } from '../content/rooms';
 import { emit } from './events';
 
 export const SAVE_KEY = 'any2_save';
-export const SAVE_VERSION = 3;
+export const SAVE_VERSION = 4;
 export const AUTOSAVE_MS = 15000;
 export const FULL_HOLD_MS = 5 * 60 * 1000;
 
@@ -14,6 +14,7 @@ export interface GameState {
   asleep: boolean;
   savedAt: number;
   fullUntil: Partial<Record<StatId, number>>;
+  background: string | null;
 }
 
 const clamp = (value: number): number => Math.min(100, Math.max(0, value));
@@ -26,6 +27,7 @@ function fresh(): GameState {
     asleep: false,
     savedAt: Date.now(),
     fullUntil: {},
+    background: null,
   };
   const until = Date.now() + FULL_HOLD_MS;
   for (const id of STAT_IDS) {
@@ -50,6 +52,7 @@ function migrate(raw: unknown): GameState {
     asleep?: unknown;
     savedAt?: unknown;
     fullUntil?: Partial<Record<StatId, unknown>>;
+    background?: unknown;
   };
   if (data.stats && typeof data.stats === 'object') {
     for (const id of STAT_IDS) {
@@ -71,6 +74,7 @@ function migrate(raw: unknown): GameState {
   if (typeof data.roomId === 'string' && data.roomId in ROOMS) base.roomId = data.roomId as RoomId;
   if (typeof data.asleep === 'boolean') base.asleep = data.asleep;
   if (typeof data.savedAt === 'number' && Number.isFinite(data.savedAt)) base.savedAt = data.savedAt;
+  if (typeof data.background === 'string') base.background = data.background;
   return base;
 }
 
@@ -131,6 +135,13 @@ export function setAsleep(asleep: boolean): void {
   if (state.asleep === asleep) return;
   state.asleep = asleep;
   emit('any:slept', asleep);
+  saveGame();
+}
+
+export function setBackground(id: string | null): void {
+  if (state.background === id) return;
+  state.background = id;
+  emit('background:changed', id);
   saveGame();
 }
 

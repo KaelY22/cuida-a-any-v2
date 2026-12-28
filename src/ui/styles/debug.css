@@ -107,6 +107,18 @@
   align-items: center;
 }
 
+.debug__slider--hour {
+  flex: 1;
+  width: auto;
+  min-width: 0;
+}
+
+.debug__value--hour {
+  flex: none;
+  min-width: 82px;
+  white-space: nowrap;
+}
+
 .debug__btn {
   padding: 6px 10px;
   border-radius: 9px;
