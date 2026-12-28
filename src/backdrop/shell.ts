@@ -233,8 +233,8 @@ function drawFloor(ctx: CanvasRenderingContext2D, spec: ShellSpec, style: PhaseS
     }
   }
 
-  ctx.lineWidth = 2;
-  for (const [offset, color] of [[0, withAlpha('#7d6f5e', 0.11)], [1.5, 'rgba(255,255,255,0.16)']] as const) {
+  ctx.lineWidth = 2.4;
+  for (const [offset, color] of [[0, withAlpha(c.outline, 0.17)], [1.5, 'rgba(255,255,255,0.14)']] as const) {
     ctx.strokeStyle = color;
     const xs = [-2.4, -0.8, 0.8, 2.4];
     for (const x of xs) {
@@ -267,19 +267,45 @@ function project(cam: Camera, x: number, y: number, z: number): { x: number; y: 
   return { x: projectX(cam, x, z), y: projectY(cam, y, z) };
 }
 
+function strokePts(ctx: CanvasRenderingContext2D, pts: Array<[number, number]>, color: string, width: number, close = false): void {
+  ctx.beginPath();
+  for (let i = 0; i < pts.length; i++) {
+    const [px, py] = pts[i]!;
+    if (i === 0) ctx.moveTo(px, py);
+    else ctx.lineTo(px, py);
+  }
+  if (close) ctx.closePath();
+  ctx.strokeStyle = color;
+  ctx.lineWidth = width;
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
+  ctx.stroke();
+}
+
+function drawRoomLines(ctx: CanvasRenderingContext2D, spec: ShellSpec, style: PhaseStyle): void {
+  const cam = spec.camera;
+  const r = backWallRect(spec);
+  const c = style.interior;
+  const w = 3.2;
+  const col = withAlpha(c.outline, 0.9);
+
+  strokePts(ctx, [[r.x1, r.y2], [r.x1, r.y1], [r.x2, r.y1], [r.x2, r.y2]], col, w);
+
+  for (const side of [-1, 1] as const) {
+    const xNear = projectX(cam, (side * spec.width) / 2, NEAR_Z);
+    const yNear = projectY(cam, spec.height, NEAR_Z);
+    strokePts(ctx, [[xNear, yNear], [side < 0 ? r.x1 : r.x2, r.y1]], col, w);
+  }
+}
+
 function drawBaseboards(ctx: CanvasRenderingContext2D, spec: ShellSpec, style: PhaseStyle): void {
   const cam = spec.camera;
   const r = backWallRect(spec);
   const c = style.interior;
   const bh = spec.baseboard;
+  const col = withAlpha(c.outline, 0.9);
 
   const backTop = projectY(cam, bh, spec.depth);
-  ctx.fillStyle = c.baseboard;
-  ctx.fillRect(r.x1, backTop, r.x2 - r.x1, r.y2 - backTop);
-  ctx.fillStyle = 'rgba(70,58,46,0.28)';
-  ctx.fillRect(r.x1, backTop - 2, r.x2 - r.x1, 2);
-  ctx.fillStyle = 'rgba(255,255,255,0.5)';
-  ctx.fillRect(r.x1, backTop, r.x2 - r.x1, 1.5);
   const topSoft = ctx.createLinearGradient(0, backTop - 26, 0, backTop);
   topSoft.addColorStop(0, 'rgba(80,66,52,0)');
   topSoft.addColorStop(1, 'rgba(80,66,52,0.16)');
@@ -289,7 +315,7 @@ function drawBaseboards(ctx: CanvasRenderingContext2D, spec: ShellSpec, style: P
   for (const side of [-1, 1] as const) {
     const xBack = projectX(cam, (side * spec.width) / 2, spec.depth);
     const xNear = projectX(cam, (side * spec.width) / 2, NEAR_Z);
-    const bBack = projectY(cam, 0, spec.depth);
+    const bBack = r.y2;
     const tBack = backTop;
     const bNear = projectY(cam, 0, NEAR_Z);
     const tNear = projectY(cam, bh, NEAR_Z);
@@ -303,13 +329,16 @@ function drawBaseboards(ctx: CanvasRenderingContext2D, spec: ShellSpec, style: P
       ],
       c.baseboard,
     );
-    ctx.beginPath();
-    ctx.moveTo(xNear, tNear);
-    ctx.lineTo(xBack, tBack);
-    ctx.lineWidth = 2;
-    ctx.strokeStyle = 'rgba(70,58,46,0.28)';
-    ctx.stroke();
+    strokePts(ctx, [[xNear, tNear], [xBack, tBack]], col, 2.8);
+    strokePts(ctx, [[xNear, bNear], [xBack, bBack]], withAlpha(c.outline, 0.6), 2.2);
   }
+
+  ctx.fillStyle = c.baseboard;
+  ctx.fillRect(r.x1, backTop, r.x2 - r.x1, r.y2 - backTop);
+  ctx.fillStyle = 'rgba(255,255,255,0.5)';
+  ctx.fillRect(r.x1, backTop + 2, r.x2 - r.x1, 1.5);
+  strokePts(ctx, [[r.x1, backTop], [r.x2, backTop]], col, 2.8);
+  strokePts(ctx, [[r.x1, r.y2], [r.x2, r.y2]], withAlpha(c.outline, 0.6), 2.2);
 }
 
 function drawCove(ctx: CanvasRenderingContext2D, spec: ShellSpec, style: PhaseStyle): void {
@@ -351,5 +380,6 @@ export function drawShell(ctx: CanvasRenderingContext2D, spec: ShellSpec, style:
   drawFloor(ctx, spec, style);
   drawBackWall(ctx, spec, style);
   drawCove(ctx, spec, style);
+  drawRoomLines(ctx, spec, style);
   drawBaseboards(ctx, spec, style);
 }

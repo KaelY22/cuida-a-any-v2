@@ -226,6 +226,8 @@ function drawWindowFrame(ctx: CanvasRenderingContext2D, spec: ShellSpec, style: 
   const r = windowRect(spec);
   const g = glassRect(spec);
   const c = style.interior;
+  const line = withAlpha(c.outline, 0.9);
+  ctx.lineJoin = 'round';
   for (const m of spec.window.mullions) {
     const mx = projectX(spec.camera, m, spec.depth);
     const fw = (spec.camera.focal * spec.window.frame) / spec.depth;
@@ -235,6 +237,9 @@ function drawWindowFrame(ctx: CanvasRenderingContext2D, spec: ShellSpec, style: 
     grad.addColorStop(1, c.frame);
     ctx.fillStyle = grad;
     ctx.fillRect(mx - fw / 2, g.y1, fw, g.y2 - g.y1);
+    ctx.strokeStyle = line;
+    ctx.lineWidth = 2.6;
+    ctx.strokeRect(mx - fw / 2, g.y1, fw, g.y2 - g.y1);
   }
 
   const framePx = g.x1 - r.x1;
@@ -248,10 +253,11 @@ function drawWindowFrame(ctx: CanvasRenderingContext2D, spec: ShellSpec, style: 
   ctx.fillRect(r.x1, g.y2, r.x2 - r.x1, framePx);
   ctx.fillRect(r.x1, r.y1, framePx, r.y2 - r.y1);
   ctx.fillRect(g.x2, r.y1, framePx, r.y2 - r.y1);
-
-  ctx.strokeStyle = withAlpha(c.frameHi, 0.8);
-  ctx.lineWidth = 1.5;
-  ctx.strokeRect(g.x1 - 0.5, g.y1 - 0.5, g.x2 - g.x1 + 1, g.y2 - g.y1 + 1);
+  ctx.strokeStyle = line;
+  ctx.lineWidth = 3.2;
+  ctx.strokeRect(r.x1, r.y1, r.x2 - r.x1, r.y2 - r.y1);
+  ctx.lineWidth = 2.6;
+  ctx.strokeRect(g.x1, g.y1, g.x2 - g.x1, g.y2 - g.y1);
 
   const sillH = 13;
   const sillGrad = ctx.createLinearGradient(0, r.y2, 0, r.y2 + sillH);
@@ -259,8 +265,9 @@ function drawWindowFrame(ctx: CanvasRenderingContext2D, spec: ShellSpec, style: 
   sillGrad.addColorStop(1, mixHex(c.baseboard, c.line, 0.28));
   ctx.fillStyle = sillGrad;
   ctx.fillRect(r.x1 - 14, r.y2, r.x2 - r.x1 + 28, sillH);
-  ctx.fillStyle = withAlpha(c.line, 0.5);
-  ctx.fillRect(r.x1 - 14, r.y2 + sillH - 1.5, r.x2 - r.x1 + 28, 1.5);
+  ctx.strokeStyle = line;
+  ctx.lineWidth = 2.8;
+  ctx.strokeRect(r.x1 - 14, r.y2, r.x2 - r.x1 + 28, sillH);
 
   const sillShadow = ctx.createLinearGradient(0, r.y2 + sillH, 0, r.y2 + sillH + 34);
   sillShadow.addColorStop(0, 'rgba(74,60,48,0.26)');
@@ -287,9 +294,15 @@ function drawCurtainRod(ctx: CanvasRenderingContext2D, spec: ShellSpec, style: P
   grad.addColorStop(0, c.frameHi);
   grad.addColorStop(0.5, c.frame);
   grad.addColorStop(1, c.frameShadow);
+  ctx.lineCap = 'round';
+  ctx.strokeStyle = withAlpha(c.outline, 0.85);
+  ctx.lineWidth = thick + 5;
+  ctx.beginPath();
+  ctx.moveTo(x1, y);
+  ctx.lineTo(x2, y);
+  ctx.stroke();
   ctx.strokeStyle = grad;
   ctx.lineWidth = thick;
-  ctx.lineCap = 'round';
   ctx.beginPath();
   ctx.moveTo(x1, y);
   ctx.lineTo(x2, y);
@@ -302,6 +315,9 @@ function drawCurtainRod(ctx: CanvasRenderingContext2D, spec: ShellSpec, style: P
     ctx.beginPath();
     ctx.arc(fx, y, thick * 1.7, 0, Math.PI * 2);
     ctx.fill();
+    ctx.strokeStyle = withAlpha(c.outline, 0.85);
+    ctx.lineWidth = 2.6;
+    ctx.stroke();
   }
 }
 
@@ -328,15 +344,19 @@ function drawCurtain(ctx: CanvasRenderingContext2D, spec: ShellSpec, style: Phas
   base.addColorStop(0.82, c.curtainBase);
   base.addColorStop(1, c.curtainShade);
 
-  ctx.save();
-  ctx.beginPath();
   const panelLeft = Math.min(x1, x2);
-  ctx.moveTo(panelLeft, yTop);
-  ctx.lineTo(panelLeft + width, yTop);
-  ctx.quadraticCurveTo(panelLeft + width + 6, yTop + height * 0.5, panelLeft + width - 4, yBot);
-  ctx.lineTo(panelLeft + 4, yBot);
-  ctx.quadraticCurveTo(panelLeft - 6, yTop + height * 0.5, panelLeft, yTop);
-  ctx.closePath();
+  const panelPath = (): void => {
+    ctx.beginPath();
+    ctx.moveTo(panelLeft, yTop);
+    ctx.lineTo(panelLeft + width, yTop);
+    ctx.quadraticCurveTo(panelLeft + width + 6, yTop + height * 0.5, panelLeft + width - 4, yBot);
+    ctx.lineTo(panelLeft + 4, yBot);
+    ctx.quadraticCurveTo(panelLeft - 6, yTop + height * 0.5, panelLeft, yTop);
+    ctx.closePath();
+  };
+
+  ctx.save();
+  panelPath();
   ctx.clip();
 
   ctx.fillStyle = base;
@@ -395,6 +415,12 @@ function drawCurtain(ctx: CanvasRenderingContext2D, spec: ShellSpec, style: Phas
   ctx.fillStyle = bottomShade;
   ctx.fillRect(panelLeft - 10, yBot - 46, width + 20, 46);
   ctx.restore();
+
+  panelPath();
+  ctx.strokeStyle = withAlpha(c.outline, 0.85);
+  ctx.lineWidth = 3;
+  ctx.lineJoin = 'round';
+  ctx.stroke();
 }
 
 export function drawWindow(ctx: CanvasRenderingContext2D, spec: ShellSpec, style: PhaseStyle): void {
