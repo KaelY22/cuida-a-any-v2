@@ -72,8 +72,8 @@ export const ROOMS: Record<RoomId, Room> = {
     any: { x: 1280, height: 640 },
     petting: false,
     bath: {
-      soap: { x: 1010, y: 1288 },
-      shower: { x: 1530, y: 1272 },
+      soap: { x: 1035, y: 1288 },
+      shower: { x: 1530, y: 1288 },
     },
     hotspots: [],
   },

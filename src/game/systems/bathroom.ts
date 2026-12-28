@@ -5,12 +5,16 @@ import type { Any } from '../entities/Any';
 
 const BUBBLE_TEXTURE = 'burbuja';
 const DROP_TEXTURE = 'gotita';
-const SOAP_HALF = { x: 58, y: 57 };
-const SOAP_OFFSET_Y = -38;
-const SHOWER_HALF = { x: 72, y: 87 };
-const SHOWER_OFFSET_Y = -17;
-const SOAP_SIZE = 150;
-const SHOWER_SIZE = 210;
+const SOAP_HALF = { x: 68, y: 60 };
+const SOAP_OFFSET_Y = -66;
+const SHOWER_HALF = { x: 62, y: 100 };
+const SHOWER_OFFSET_Y = -110;
+const SOAP_WIDTH = 160;
+const SOAP_HEIGHT = 131;
+const SHOWER_WIDTH = 138;
+const SHOWER_HEIGHT = 220;
+const SHOWER_HEAD_X = 18;
+const SHOWER_HEAD_Y = -142;
 const SUDS_COUNT = 20;
 const BUBBLE_CLEAN = 5;
 const BUBBLE_DROP_MS = 130;
@@ -84,13 +88,13 @@ export class Bathroom {
     this.showerHome = { ...spots.shower };
     this.soap = scene.add
       .image(spots.soap.x, spots.soap.y, 'soap')
-      .setOrigin(0.5, 0.72)
-      .setDisplaySize(SOAP_SIZE, SOAP_SIZE)
+      .setOrigin(0.5, 1)
+      .setDisplaySize(SOAP_WIDTH, SOAP_HEIGHT)
       .setDepth(4);
     this.shower = scene.add
       .image(spots.shower.x, spots.shower.y, 'shower')
-      .setOrigin(0.5, 0.62)
-      .setDisplaySize(SHOWER_SIZE, SHOWER_SIZE)
+      .setOrigin(0.5, 1)
+      .setDisplaySize(SHOWER_WIDTH, SHOWER_HEIGHT)
       .setDepth(5);
   }
 
@@ -280,8 +284,8 @@ export class Bathroom {
   }
 
   private spawnDrop(): void {
-    const x = this.shower.x + Phaser.Math.Between(-26, 26);
-    const y = this.shower.y + 34;
+    const x = this.shower.x + SHOWER_HEAD_X + Phaser.Math.Between(-22, 22);
+    const y = this.shower.y + SHOWER_HEAD_Y;
     const drop = this.scene.add
       .image(x, y, DROP_TEXTURE)
       .setDepth(6)
