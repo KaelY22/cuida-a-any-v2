@@ -69,8 +69,8 @@ export const ROOM_SHELLS: Record<RoomId, ShellSpec> = {
     'sala',
     { x1: -1.35, x2: 1.35, y1: 0.95, y2: 2.42, mullions: [0], frame: 0.055 },
     [
-      { from: -1.86, to: -1.3, top: 2.56, bottom: 0.02, folds: 4 },
-      { from: 1.3, to: 1.86, top: 2.56, bottom: 0.02, folds: 4 },
+      { from: -1.64, to: -1.3, top: 2.56, bottom: 0.02, folds: 3 },
+      { from: 1.3, to: 1.64, top: 2.56, bottom: 0.02, folds: 3 },
     ],
   ),
   cocina: shellFor('cocina', { x1: 0.05, x2: 1.85, y1: 1.0, y2: 2.35, mullions: [0.95], frame: 0.05 }, []),
