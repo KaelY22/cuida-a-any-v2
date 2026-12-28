@@ -25,10 +25,20 @@ export const MAX_OFFLINE_MINUTES = 24 * 60;
 
 export function decay(minutes: number, asleep: boolean): void {
   if (minutes <= 0) return;
-  const current = getState().stats;
+  const state = getState();
+  const current = state.stats;
   const rate = asleep ? ASLEEP_PER_MIN : PER_MIN;
+  const now = Date.now();
+  const start = now - minutes * 60000;
   const patch: Partial<Stats> = {};
-  for (const id of STAT_IDS) patch[id] = current[id] - rate[id] * minutes;
+  for (const id of STAT_IDS) {
+    const until = state.fullUntil[id];
+    let effective = minutes;
+    if (typeof until === 'number' && until > start) {
+      effective = until >= now ? 0 : (now - until) / 60000;
+    }
+    patch[id] = current[id] - rate[id] * effective;
+  }
   const neglected =
     current.hambre < NEGLECT_THRESHOLD || current.sed < NEGLECT_THRESHOLD || current.sueno < NEGLECT_THRESHOLD;
   if (neglected) patch.salud = (patch.salud ?? 0) - NEGLECT_PER_MIN * minutes;

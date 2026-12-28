@@ -5,6 +5,7 @@ import { emit } from './events';
 export const SAVE_KEY = 'any2_save';
 export const SAVE_VERSION = 3;
 export const AUTOSAVE_MS = 15000;
+export const FULL_HOLD_MS = 5 * 60 * 1000;
 
 export interface GameState {
   v: number;
@@ -12,18 +13,25 @@ export interface GameState {
   roomId: RoomId;
   asleep: boolean;
   savedAt: number;
+  fullUntil: Partial<Record<StatId, number>>;
 }
 
 const clamp = (value: number): number => Math.min(100, Math.max(0, value));
 
 function fresh(): GameState {
-  return {
+  const state: GameState = {
     v: SAVE_VERSION,
     stats: { ...INITIAL_STATS },
     roomId: 'sala',
     asleep: false,
     savedAt: Date.now(),
+    fullUntil: {},
   };
+  const until = Date.now() + FULL_HOLD_MS;
+  for (const id of STAT_IDS) {
+    if (state.stats[id] >= 100) state.fullUntil[id] = until;
+  }
+  return state;
 }
 
 let state: GameState = fresh();
@@ -36,12 +44,29 @@ export function getState(): GameState {
 function migrate(raw: unknown): GameState {
   const base = fresh();
   if (!raw || typeof raw !== 'object') return base;
-  const data = raw as { stats?: Partial<Record<StatId, unknown>>; roomId?: unknown; asleep?: unknown; savedAt?: unknown };
+  const data = raw as {
+    stats?: Partial<Record<StatId, unknown>>;
+    roomId?: unknown;
+    asleep?: unknown;
+    savedAt?: unknown;
+    fullUntil?: Partial<Record<StatId, unknown>>;
+  };
   if (data.stats && typeof data.stats === 'object') {
     for (const id of STAT_IDS) {
       const value = data.stats[id];
       if (typeof value === 'number' && Number.isFinite(value)) base.stats[id] = clamp(value);
     }
+  }
+  if (data.fullUntil && typeof data.fullUntil === 'object') {
+    for (const id of STAT_IDS) {
+      const value = data.fullUntil[id];
+      if (typeof value === 'number' && Number.isFinite(value)) base.fullUntil[id] = value;
+    }
+  }
+  const until = Date.now() + FULL_HOLD_MS;
+  for (const id of STAT_IDS) {
+    if (base.stats[id] >= 100 && typeof base.fullUntil[id] !== 'number') base.fullUntil[id] = until;
+    if (base.stats[id] < 100) delete base.fullUntil[id];
   }
   if (typeof data.roomId === 'string' && data.roomId in ROOMS) base.roomId = data.roomId as RoomId;
   if (typeof data.asleep === 'boolean') base.asleep = data.asleep;
@@ -71,9 +96,15 @@ export function saveGame(): void {
 }
 
 export function setStats(patch: Partial<Stats>): void {
+  const now = Date.now();
   for (const id of STAT_IDS) {
     const value = patch[id];
-    if (typeof value === 'number' && Number.isFinite(value)) state.stats[id] = clamp(value);
+    if (typeof value !== 'number' || !Number.isFinite(value)) continue;
+    const prev = state.stats[id];
+    const next = clamp(value);
+    state.stats[id] = next;
+    if (next >= 100 && prev < 100) state.fullUntil[id] = now + FULL_HOLD_MS;
+    if (next < 100) delete state.fullUntil[id];
   }
   emit('stats:changed', { ...state.stats });
 }
