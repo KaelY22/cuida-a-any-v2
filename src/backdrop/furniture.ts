@@ -266,11 +266,17 @@ function cyl(ctx: CanvasRenderingContext2D, cam: Camera, style: PhaseStyle, o: C
   ctx.fillStyle = c(o.side, style);
   ctx.fill();
   const shade = ctx.createLinearGradient(tx - rxT, 0, tx + rxT, 0);
-  shade.addColorStop(0, c(PAL.shadow, style, 0.22));
+  shade.addColorStop(0, c(PAL.shadow, style, 0.3));
   shade.addColorStop(0.32, c(PAL.shadow, style, 0));
-  shade.addColorStop(0.66, c(PAL.paper, style, 0.16));
-  shade.addColorStop(1, c(PAL.shadow, style, 0.14));
+  shade.addColorStop(0.62, c(PAL.paper, style, 0.22));
+  shade.addColorStop(0.8, c(PAL.shadow, style, 0));
+  shade.addColorStop(1, c(PAL.shadow, style, 0.2));
   ctx.fillStyle = shade;
+  ctx.fill();
+  const depth = ctx.createLinearGradient(0, ty, 0, by + ryB);
+  depth.addColorStop(0, c(PAL.shadow, style, 0));
+  depth.addColorStop(1, c(PAL.shadow, style, 0.14));
+  ctx.fillStyle = depth;
   ctx.fill();
   ctx.strokeStyle = stroke;
   ctx.lineWidth = lw;
@@ -279,37 +285,6 @@ function cyl(ctx: CanvasRenderingContext2D, cam: Camera, style: PhaseStyle, o: C
   ctx.beginPath();
   ctx.ellipse(tx, ty, rxT, ryT, 0, 0, Math.PI * 2);
   paint(ctx, c(o.top, style), stroke, lw);
-}
-
-function leanCushionX(
-  ctx: CanvasRenderingContext2D,
-  cam: Camera,
-  style: PhaseStyle,
-  z1: number,
-  z2: number,
-  yBot: number,
-  yTop: number,
-  xFrontBot: number,
-  xFrontTop: number,
-  xBack: number,
-  cols: FaceCols,
-  r = 14,
-): void {
-  const front: Pt[] = [
-    P(cam, xFrontBot, yBot, z1),
-    P(cam, xFrontBot, yBot, z2),
-    P(cam, xFrontTop, yTop, z2),
-    P(cam, xFrontTop, yTop, z1),
-  ];
-  const top: Pt[] = [
-    P(cam, xFrontTop, yTop, z1),
-    P(cam, xFrontTop, yTop, z2),
-    P(cam, xBack, yTop, z2),
-    P(cam, xBack, yTop, z1),
-  ];
-  const stroke = ln(style);
-  drawRounded(ctx, top, c(cols.top, style), stroke, OUT, r);
-  drawRounded(ctx, front, c(cols.front, style), stroke, OUT, r);
 }
 
 function knob(ctx: CanvasRenderingContext2D, cam: Camera, style: PhaseStyle, x: number, y: number, z: number, r = 6, hex = PAL.oakDeep): void {
@@ -396,18 +371,22 @@ function drawSalaSofa(ctx: CanvasRenderingContext2D, cam: Camera, style: PhaseSt
   for (const [lx, lz] of legPos) {
     box3(ctx, cam, style, { x1: lx - 0.035, x2: lx + 0.035, y1: 0, y2: 0.15, z1: lz - 0.035, z2: lz + 0.035 }, { front: PAL.oakDark, top: PAL.oakDark, side: PAL.oakDeep }, 0, OUT_S);
   }
-  box3(ctx, cam, style, { x1: xBack, x2: -2.92, y1: 0.13, y2: 0.92, z1, z2 }, { front: PAL.fabricShade, top: PAL.fabric, side: PAL.fabricShade }, 12);
+  box3(ctx, cam, style, { x1: xBack, x2: -2.94, y1: 0.13, y2: 1.05, z1, z2 }, { front: PAL.fabricShade, top: PAL.fabricLight, side: PAL.fabric }, 14);
+  line(ctx, P(cam, -2.94, 0.985, z1 + 0.08), P(cam, -2.94, 0.985, z2 - 0.08), c(PAL.fabricShade, style, 0.8), 2.4);
   box3(ctx, cam, style, { x1: -3.0, x2: -2.36, y1: 0.13, y2: 0.42, z1: z1 + armW, z2: z2 - armW }, { front: PAL.fabricShade, top: PAL.fabricShade, side: PAL.fabricShade }, 8);
   box3(ctx, cam, style, { x1: -3.06, x2: xFront, y1: 0.13, y2: 0.64, z1: z2 - armW, z2 }, { front: PAL.fabric, top: PAL.fabricLight, side: PAL.fabric }, 16);
   line(ctx, P(cam, xFront, 0.57, z2 - armW + 0.05), P(cam, xFront, 0.57, z2 - 0.05), c(PAL.fabricShade, style, 0.75), 2.4);
   const mid = (z1 + z2) / 2;
   for (const [za, zb] of [[z1 + armW + 0.02, mid - 0.02], [mid + 0.02, z2 - armW - 0.02]] as Array<[number, number]>) {
-    leanCushionX(ctx, cam, style, za, zb, 0.54, 0.96, -2.88, -2.8, -3.02, { front: PAL.fabric, top: PAL.fabricLight, side: PAL.fabricShade }, 14);
+    box3(ctx, cam, style, { x1: -2.94, x2: -2.76, y1: 0.52, y2: 0.93, z1: za, z2: zb }, { front: PAL.fabricShade, top: PAL.fabricLight, side: PAL.fabric }, 18);
+    const seamA = P(cam, -2.76, 0.875, za + 0.1);
+    const seamB = P(cam, -2.76, 0.875, zb - 0.1);
+    line(ctx, seamA, seamB, c(PAL.fabricShade, style, 0.4), 2.2);
   }
   box3(ctx, cam, style, { x1: -2.9, x2: -2.36, y1: 0.42, y2: 0.56, z1: z1 + armW + 0.02, z2: mid - 0.02 }, { front: PAL.fabric, top: PAL.fabricLight, side: PAL.fabric }, 11);
   box3(ctx, cam, style, { x1: -2.9, x2: -2.36, y1: 0.42, y2: 0.56, z1: mid + 0.02, z2: z2 - armW - 0.02 }, { front: PAL.fabric, top: PAL.fabricLight, side: PAL.fabric }, 11);
-  box3(ctx, cam, style, { x1: -2.86, x2: -2.44, y1: 0.56, y2: 0.62, z1: 3.9, z2: 4.24 }, { front: PAL.knit, top: PAL.knitLight, side: PAL.knitShade }, 9, OUT_S);
-  box3(ctx, cam, style, { x1: -2.84, x2: -2.48, y1: 0.62, y2: 0.66, z1: 3.94, z2: 4.18 }, { front: PAL.knitShade, top: PAL.knitLight, side: PAL.knitShade }, 9, OUT_S);
+  box3(ctx, cam, style, { x1: -2.84, x2: -2.42, y1: 0.565, y2: 0.615, z1: 3.88, z2: 4.22 }, { front: PAL.knit, top: PAL.knitLight, side: PAL.knitShade }, 14, OUT_S);
+  box3(ctx, cam, style, { x1: -2.82, x2: -2.46, y1: 0.615, y2: 0.645, z1: 3.93, z2: 4.16 }, { front: PAL.sageLight, top: PAL.knitLight, side: PAL.sage }, 14, OUT_S);
   const pNear: Pt[] = [
     P(cam, -2.78, 0.58, 3.27),
     P(cam, -2.78, 0.58, 3.63),
@@ -441,8 +420,8 @@ function drawSalaSofa(ctx: CanvasRenderingContext2D, cam: Camera, style: PhaseSt
 }
 
 function drawSalaCoffeeTable(ctx: CanvasRenderingContext2D, cam: Camera, style: PhaseStyle): void {
-  const cx = -1.7;
-  const cz = 3.72;
+  const cx = -1.55;
+  const cz = 3.5;
   const r = 0.55;
   const topY = 0.37;
   floorShadow(ctx, cam, style, cx, cz, r * 1.25, r * 1.05, 0.14);
@@ -468,10 +447,10 @@ function drawSalaCoffeeTable(ctx: CanvasRenderingContext2D, cam: Camera, style: 
     drawPoly(ctx, hi, c(PAL.oak, style, 0.8), undefined);
   }
   cyl(ctx, cam, style, { x: cx, z: cz, rTop: r, rBot: r, yTop: topY, yBot: topY - 0.065, top: PAL.oakLight, side: PAL.oak });
-  box3(ctx, cam, style, { x1: -1.9, x2: -1.6, y1: topY, y2: topY + 0.04, z1: 3.62, z2: 3.8 }, { front: PAL.sageShade, top: PAL.paper, side: PAL.sage }, 3, OUT_S);
-  box3(ctx, cam, style, { x1: -1.87, x2: -1.63, y1: topY + 0.04, y2: topY + 0.072, z1: 3.65, z2: 3.78 }, { front: PAL.pillowShade, top: PAL.paper, side: PAL.pillow }, 3, OUT_S);
-  const mugX = -1.35;
-  const mugZ = 3.62;
+  box3(ctx, cam, style, { x1: -1.75, x2: -1.45, y1: topY, y2: topY + 0.04, z1: 3.4, z2: 3.58 }, { front: PAL.sageShade, top: PAL.paper, side: PAL.sage }, 3, OUT_S);
+  box3(ctx, cam, style, { x1: -1.72, x2: -1.48, y1: topY + 0.04, y2: topY + 0.072, z1: 3.43, z2: 3.56 }, { front: PAL.pillowShade, top: PAL.paper, side: PAL.pillow }, 3, OUT_S);
+  const mugX = -1.2;
+  const mugZ = 3.4;
   const mugR = 0.055;
   const mugH = 0.095;
   const mugTx = projectX(cam, mugX, mugZ);
@@ -494,7 +473,7 @@ function drawSalaCoffeeTable(ctx: CanvasRenderingContext2D, cam: Camera, style: 
   ctx.ellipse(coffee[0], coffee[1], mugRx * 0.68, mugRy * 0.68, 0, 0, Math.PI * 2);
   ctx.fillStyle = c(PAL.oakDeep, style);
   ctx.fill();
-  drawSprig(ctx, cam, style, -1.98, 3.55, topY);
+  drawSprig(ctx, cam, style, -1.83, 3.33, topY);
 }
 
 function drawSprig(ctx: CanvasRenderingContext2D, cam: Camera, style: PhaseStyle, x: number, z: number, baseY: number, scale = 1): void {
@@ -521,7 +500,8 @@ function drawSalaPouf(ctx: CanvasRenderingContext2D, cam: Camera, style: PhaseSt
   const z = 2.38;
   const r = 0.27;
   const h = 0.33;
-  floorShadow(ctx, cam, style, x, z, r * 1.3, r * 1.2, 0.16);
+  floorShadow(ctx, cam, style, x, z, r * 1.35, r * 1.25, 0.15);
+  floorShadow(ctx, cam, style, x, z, r * 0.92, r * 0.8, 0.24);
   const tx = projectX(cam, x, z);
   const ty = projectY(cam, h, z);
   const by = projectY(cam, 0.02, z);
@@ -541,11 +521,18 @@ function drawSalaPouf(ctx: CanvasRenderingContext2D, cam: Camera, style: PhaseSt
   ctx.fillStyle = c(PAL.knit, style);
   ctx.fill();
   const shade = ctx.createLinearGradient(tx - rx, 0, tx + rx, 0);
-  shade.addColorStop(0, c(PAL.shadow, style, 0.2));
-  shade.addColorStop(0.36, c(PAL.shadow, style, 0));
-  shade.addColorStop(0.7, c(PAL.paper, style, 0.2));
-  shade.addColorStop(1, c(PAL.shadow, style, 0.14));
+  shade.addColorStop(0, c(PAL.shadow, style, 0.3));
+  shade.addColorStop(0.3, c(PAL.shadow, style, 0));
+  shade.addColorStop(0.58, c(PAL.paper, style, 0.26));
+  shade.addColorStop(0.76, c(PAL.shadow, style, 0));
+  shade.addColorStop(1, c(PAL.shadow, style, 0.22));
   ctx.fillStyle = shade;
+  ctx.fill();
+  const depth = ctx.createLinearGradient(0, ty, 0, by + ryB);
+  depth.addColorStop(0, c(PAL.shadow, style, 0));
+  depth.addColorStop(0.6, c(PAL.shadow, style, 0.04));
+  depth.addColorStop(1, c(PAL.shadow, style, 0.2));
+  ctx.fillStyle = depth;
   ctx.fill();
   ctx.strokeStyle = stroke;
   ctx.lineWidth = OUT;
@@ -610,25 +597,27 @@ function drawSalaTv(ctx: CanvasRenderingContext2D, cam: Camera, style: PhaseStyl
   knob(ctx, cam, style, 2.08, 0.33, zF - 0.006, 5.5);
   knob(ctx, cam, style, 2.74, 0.33, zF - 0.006, 5.5);
   box3(ctx, cam, style, { x1: x1 - 0.04, x2: x2 + 0.04, y1: bodyTop, y2: topY, z1: zF - 0.04, z2: zB + 0.03 }, { front: PAL.oakDark, top: PAL.oakLight, side: PAL.oakDark }, 8);
-  box3(ctx, cam, style, { x1: 1.92, x2: 2.2, y1: topY, y2: topY + 0.036, z1: 5.92, z2: 6.08 }, { front: PAL.sageShade, top: PAL.paper, side: PAL.sage }, 3, OUT_S);
-  box3(ctx, cam, style, { x1: 1.95, x2: 2.17, y1: topY + 0.036, y2: topY + 0.068, z1: 5.95, z2: 6.06 }, { front: PAL.pillowShade, top: PAL.paper, side: PAL.pillow }, 3, OUT_S);
-  drawSprig(ctx, cam, style, 2.8, 6.02, topY, 0.72);
-  const bowlX = 2.46;
-  const bowlZ = 5.99;
+  box3(ctx, cam, style, { x1: 1.98, x2: 2.26, y1: topY, y2: topY + 0.036, z1: 5.92, z2: 6.08 }, { front: PAL.sageShade, top: PAL.paper, side: PAL.sage }, 3, OUT_S);
+  box3(ctx, cam, style, { x1: 2.01, x2: 2.23, y1: topY + 0.036, y2: topY + 0.068, z1: 5.95, z2: 6.06 }, { front: PAL.pillowShade, top: PAL.paper, side: PAL.pillow }, 3, OUT_S);
+  drawSprig(ctx, cam, style, 3.02, 5.9, topY, 0.62);
+  const bowlX = 2.76;
+  const bowlZ = 5.95;
   cyl(ctx, cam, style, { x: bowlX, z: bowlZ, rTop: 0.085, rBot: 0.06, yTop: topY + 0.07, yBot: topY, top: PAL.ceramicShade, side: PAL.ceramic, lw: OUT_S });
-  const tvX1 = 1.93;
-  const tvX2 = 2.87;
-  const tvY1 = 0.97;
-  const tvY2 = 1.5;
+  box3(ctx, cam, style, { x1: 2.28, x2: 2.52, y1: topY, y2: topY + 0.045, z1: 5.88, z2: 6.12 }, { front: PAL.oakDark, top: PAL.oakLight, side: PAL.oakDark }, 7);
+  box3(ctx, cam, style, { x1: 2.36, x2: 2.44, y1: topY + 0.045, y2: 0.82, z1: 6.03, z2: 6.1 }, { front: PAL.oakDeep, top: PAL.oakDeep, side: PAL.oakDeep }, 2, OUT_S);
+  const tvX1 = 1.81;
+  const tvX2 = 2.99;
+  const tvY1 = 0.8;
+  const tvY2 = 1.46;
   const z = wallZ - 0.012;
   const rect = (a: number, b: number, c1: number, d: number, zz: number): Pt[] => [P(cam, a, c1, zz), P(cam, b, c1, zz), P(cam, b, d, zz), P(cam, a, d, zz)];
-  drawRounded(ctx, rect(tvX1 + 0.03, tvX2 + 0.04, tvY1 - 0.05, tvY2 - 0.02, z + 0.002), c(PAL.shadow, style, 0.16), undefined, 0, 12);
-  drawRounded(ctx, rect(tvX1, tvX2, tvY1, tvY2, z), c(PAL.bezel, style), ln(style), OUT, 12);
-  const pad = 0.035;
+  drawRounded(ctx, rect(tvX1 + 0.04, tvX2 + 0.05, tvY1 - 0.06, tvY2 - 0.02, z + 0.002), c(PAL.shadow, style, 0.16), undefined, 0, 14);
+  drawRounded(ctx, rect(tvX1, tvX2, tvY1, tvY2, z), c(PAL.bezel, style), ln(style), OUT, 14);
+  const pad = 0.04;
   const screen = rect(tvX1 + pad, tvX2 - pad, tvY1 + pad, tvY2 - pad, z - 0.002);
   ctx.save();
   ctx.beginPath();
-  roundedPath(ctx, screen, 7);
+  roundedPath(ctx, screen, 8);
   ctx.clip();
   const sg = ctx.createLinearGradient(screen[3]![0], screen[3]![1], screen[1]![0], screen[1]![1]);
   sg.addColorStop(0, c(PAL.screenHi, style));
@@ -639,68 +628,145 @@ function drawSalaTv(ctx: CanvasRenderingContext2D, cam: Camera, style: PhaseStyl
   const sheenA = screen[3]!;
   const sheenB = screen[2]!;
   ctx.beginPath();
-  ctx.moveTo(sheenA[0] + 22, sheenA[1]);
-  ctx.lineTo(sheenA[0] + 60, sheenA[1]);
-  ctx.lineTo(sheenB[0] - 20, sheenB[1]);
-  ctx.lineTo(sheenB[0] - 58, sheenB[1]);
+  ctx.moveTo(sheenA[0] + 26, sheenA[1]);
+  ctx.lineTo(sheenA[0] + 72, sheenA[1]);
+  ctx.lineTo(sheenB[0] - 24, sheenB[1]);
+  ctx.lineTo(sheenB[0] - 68, sheenB[1]);
   ctx.closePath();
   ctx.fillStyle = withAlpha(c(PAL.paper, style), 0.07);
   ctx.fill();
   ctx.restore();
   ctx.beginPath();
-  roundedPath(ctx, screen, 7);
+  roundedPath(ctx, screen, 8);
   ctx.strokeStyle = ln(style, 0.55);
   ctx.lineWidth = 2.2;
   ctx.stroke();
+  const led = P(cam, 2.4, tvY1 + 0.02, z - 0.004);
+  ctx.beginPath();
+  ctx.arc(led[0], led[1], 2.6, 0, Math.PI * 2);
+  ctx.fillStyle = c(PAL.paper, style, 0.55);
+  ctx.fill();
 }
 
 function drawSalaPlant(ctx: CanvasRenderingContext2D, cam: Camera, style: PhaseStyle): void {
   const x = -2.55;
   const z = 2.5;
-  floorShadow(ctx, cam, style, x, z, 0.44, 0.34, 0.17);
+  const rTop = 0.24;
+  const rBot = 0.18;
   const potH = 0.46;
-  cyl(ctx, cam, style, { x, z, rTop: 0.23, rBot: 0.18, yTop: potH, yBot: 0, top: PAL.ceramicShade, side: PAL.ceramic });
-  const top = P(cam, x, potH + 0.002, z);
-  const rxSoil = (cam.focal * 0.18) / z;
-  const rySoil = Math.max(1, (rxSoil * (cam.eyeY - potH)) / z);
+  floorShadow(ctx, cam, style, x, z, 0.46, 0.36, 0.16);
+  floorShadow(ctx, cam, style, x, z, 0.3, 0.24, 0.24);
+  const tx = projectX(cam, x, z);
+  const ty = projectY(cam, potH, z);
+  const by = projectY(cam, 0, z);
+  const rxT = (cam.focal * rTop) / z;
+  const ryT = Math.max(1, (rxT * (cam.eyeY - potH)) / z);
+  const rxB = (cam.focal * rBot) / z;
+  const ryB = Math.max(1, (rxB * cam.eyeY) / z);
+  const stroke = ln(style);
   ctx.beginPath();
-  ctx.ellipse(top[0], top[1], rxSoil, rySoil, 0, 0, Math.PI * 2);
+  ctx.moveTo(tx - rxT, ty);
+  ctx.lineTo(tx - rxB, by);
+  ctx.ellipse(tx, by, rxB, ryB, 0, Math.PI, 0, true);
+  ctx.lineTo(tx + rxT, ty);
+  ctx.ellipse(tx, ty, rxT, ryT, 0, 0, Math.PI, false);
+  ctx.closePath();
+  ctx.fillStyle = c(PAL.ceramic, style);
+  ctx.fill();
+  const shade = ctx.createLinearGradient(tx - rxT, 0, tx + rxT, 0);
+  shade.addColorStop(0, c(PAL.shadow, style, 0.34));
+  shade.addColorStop(0.28, c(PAL.shadow, style, 0));
+  shade.addColorStop(0.58, c(PAL.paper, style, 0.28));
+  shade.addColorStop(0.76, c(PAL.shadow, style, 0));
+  shade.addColorStop(1, c(PAL.shadow, style, 0.24));
+  ctx.fillStyle = shade;
+  ctx.fill();
+  const depth = ctx.createLinearGradient(0, ty, 0, by + ryB);
+  depth.addColorStop(0, c(PAL.shadow, style, 0));
+  depth.addColorStop(0.55, c(PAL.shadow, style, 0.05));
+  depth.addColorStop(1, c(PAL.shadow, style, 0.22));
+  ctx.fillStyle = depth;
+  ctx.fill();
+  ctx.strokeStyle = stroke;
+  ctx.lineWidth = OUT;
+  ctx.lineJoin = 'round';
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.ellipse(tx, ty, rxT, ryT, 0, 0, Math.PI * 2);
+  const rimGrad = ctx.createLinearGradient(tx - rxT, 0, tx + rxT, 0);
+  rimGrad.addColorStop(0, c(PAL.ceramicShade, style));
+  rimGrad.addColorStop(0.55, c(PAL.paper, style));
+  rimGrad.addColorStop(1, c(PAL.ceramicShade, style));
+  paint(ctx, rimGrad, stroke, OUT);
+  const soilTop = P(cam, x, potH - 0.02, z);
+  const rxSoil = rxT * 0.78;
+  const rySoil = ryT * 0.76;
+  ctx.beginPath();
+  ctx.ellipse(soilTop[0], soilTop[1], rxSoil, rySoil, 0, 0, Math.PI * 2);
   paint(ctx, c(PAL.soil, style), ln(style, 0.6), OUT_S);
-  const rimA: Pt = [top[0] - rxSoil * 1.12, top[1] - 2];
-  const rimB: Pt = [top[0] + rxSoil * 1.12, top[1] - 2];
-  line(ctx, rimA, rimB, c(PAL.ceramicShade, style, 0.8), 3);
+  ctx.beginPath();
+  ctx.ellipse(soilTop[0], soilTop[1] + 1, rxSoil * 0.92, rySoil * 0.86, 0, Math.PI, Math.PI * 2);
+  ctx.strokeStyle = c(PAL.shadow, style, 0.35);
+  ctx.lineWidth = 3;
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.ellipse(tx, ty, rxT * 0.9, ryT * 0.88, 0, Math.PI * 0.12, Math.PI * 0.5);
+  ctx.strokeStyle = c(PAL.paper, style, 0.9);
+  ctx.lineWidth = 3;
+  ctx.lineCap = 'round';
+  ctx.stroke();
   const base = P(cam, x, potH, z);
   const trunkTop: Pt = [base[0] - 14, base[1] - 128];
   stemCurve(ctx, style, base, [base[0] - 5, base[1] - 66], trunkTop, 8, PAL.stem);
   const branches: Array<{ tip: Pt; ctrl: Pt; leaves: Array<{ t: number; ang: number; len: number; hex: string; back: boolean }> }> = [
     {
-      tip: [trunkTop[0] - 72, trunkTop[1] - 50],
-      ctrl: [trunkTop[0] - 34, trunkTop[1] - 16],
+      tip: [trunkTop[0] - 76, trunkTop[1] - 46],
+      ctrl: [trunkTop[0] - 36, trunkTop[1] - 14],
       leaves: [
-        { t: 0.36, ang: -2.5, len: 44, hex: PAL.leafB, back: true },
-        { t: 0.64, ang: -0.9, len: 48, hex: PAL.leafC, back: true },
-        { t: 0.84, ang: -2.2, len: 50, hex: PAL.leafA, back: false },
-        { t: 1, ang: -2.05, len: 52, hex: PAL.leafB, back: false },
+        { t: 0.3, ang: -2.5, len: 42, hex: PAL.leafB, back: true },
+        { t: 0.55, ang: 0.5, len: 46, hex: PAL.leafB, back: true },
+        { t: 0.74, ang: -2.2, len: 48, hex: PAL.leafC, back: false },
+        { t: 0.88, ang: 0.35, len: 44, hex: PAL.leafA, back: false },
+        { t: 1, ang: -2.1, len: 52, hex: PAL.leafB, back: false },
       ],
     },
     {
-      tip: [trunkTop[0] + 54, trunkTop[1] - 74],
-      ctrl: [trunkTop[0] + 24, trunkTop[1] - 36],
+      tip: [trunkTop[0] + 58, trunkTop[1] - 78],
+      ctrl: [trunkTop[0] + 26, trunkTop[1] - 38],
       leaves: [
-        { t: 0.38, ang: -0.55, len: 46, hex: PAL.leafB, back: true },
-        { t: 0.66, ang: -2.5, len: 48, hex: PAL.leafC, back: true },
-        { t: 0.86, ang: -0.85, len: 50, hex: PAL.leafA, back: false },
-        { t: 1, ang: -1.1, len: 54, hex: PAL.leafB, back: false },
+        { t: 0.34, ang: -0.6, len: 44, hex: PAL.leafB, back: true },
+        { t: 0.58, ang: -2.55, len: 46, hex: PAL.leafC, back: true },
+        { t: 0.76, ang: 0.25, len: 46, hex: PAL.leafA, back: false },
+        { t: 0.9, ang: -0.9, len: 48, hex: PAL.leafB, back: false },
+        { t: 1, ang: -1.1, len: 54, hex: PAL.leafC, back: false },
       ],
     },
     {
-      tip: [trunkTop[0] - 10, trunkTop[1] - 112],
-      ctrl: [trunkTop[0] - 18, trunkTop[1] - 66],
+      tip: [trunkTop[0] - 10, trunkTop[1] - 116],
+      ctrl: [trunkTop[0] - 20, trunkTop[1] - 68],
       leaves: [
-        { t: 0.4, ang: -2.85, len: 44, hex: PAL.leafC, back: true },
-        { t: 0.68, ang: -0.3, len: 48, hex: PAL.leafB, back: true },
-        { t: 0.88, ang: -2.6, len: 48, hex: PAL.leafA, back: false },
+        { t: 0.38, ang: -2.85, len: 46, hex: PAL.leafC, back: true },
+        { t: 0.62, ang: -0.25, len: 48, hex: PAL.leafB, back: true },
+        { t: 0.82, ang: -2.65, len: 48, hex: PAL.leafA, back: false },
         { t: 1, ang: -1.5, len: 58, hex: PAL.leafC, back: false },
+      ],
+    },
+    {
+      tip: [trunkTop[0] + 86, trunkTop[1] + 44],
+      ctrl: [trunkTop[0] + 46, trunkTop[1] + 2],
+      leaves: [
+        { t: 0.45, ang: 0.45, len: 44, hex: PAL.leafB, back: true },
+        { t: 0.72, ang: 1.15, len: 46, hex: PAL.leafA, back: false },
+        { t: 1, ang: 0.85, len: 48, hex: PAL.leafC, back: false },
+      ],
+    },
+    {
+      tip: [trunkTop[0] - 102, trunkTop[1] + 22],
+      ctrl: [trunkTop[0] - 52, trunkTop[1] - 16],
+      leaves: [
+        { t: 0.48, ang: 2.6, len: 42, hex: PAL.leafC, back: true },
+        { t: 0.78, ang: 2.15, len: 44, hex: PAL.leafB, back: false },
+        { t: 1, ang: 2.45, len: 46, hex: PAL.leafA, back: false },
       ],
     },
   ];
@@ -717,7 +783,8 @@ function drawSalaPlant(ctx: CanvasRenderingContext2D, cam: Camera, style: PhaseS
       leaf(ctx, style, p[0], p[1], lf.len, lf.ang, lf.hex);
     }
   }
-  leaf(ctx, style, base[0] + 2, base[1] - 74, 44, -0.5, PAL.leafB);
+  leaf(ctx, style, base[0] + 4, base[1] - 72, 46, -0.5, PAL.leafB);
+  leaf(ctx, style, base[0] - 6, base[1] - 96, 42, -2.6, PAL.leafC);
   for (const br of branches) {
     stemCurve(ctx, style, trunkTop, br.ctrl, br.tip, 5.5, PAL.stem);
     for (const lf of br.leaves) {
@@ -726,6 +793,8 @@ function drawSalaPlant(ctx: CanvasRenderingContext2D, cam: Camera, style: PhaseS
       leaf(ctx, style, p[0], p[1], lf.len, lf.ang, lf.hex);
     }
   }
+  leaf(ctx, style, base[0] + 26, base[1] - 112, 50, 0.15, PAL.leafA);
+  leaf(ctx, style, base[0] - 44, base[1] - 104, 46, -2.35, PAL.leafB);
 }
 
 export function drawFloorFurniture(ctx: CanvasRenderingContext2D, spec: ShellSpec, style: PhaseStyle): void {
