@@ -2,7 +2,7 @@ import { FOODS_BY_ID, type Food } from '../../content/foods';
 import { emit } from '../events';
 import { getState, saveGame, setStats } from '../state';
 
-export type FeedResult = 'ate' | 'mouth-only' | 'refused';
+export type FeedResult = 'ate' | 'refused';
 
 export function feedAny(food: Food): FeedResult {
   const current = getState().stats;
@@ -12,16 +12,10 @@ export function feedAny(food: Food): FeedResult {
     saveGame();
     return 'ate';
   }
-  const hungerFull = current.hambre >= 100;
-  const thirstFull = current.sed >= 100;
-  if (hungerFull && thirstFull) {
+  const primaryFull = food.kind === 'bebida' ? current.sed >= 100 : current.hambre >= 100;
+  if (primaryFull) {
     emit('any:refused', undefined);
     return 'refused';
-  }
-  const primaryFull = food.kind === 'bebida' ? thirstFull : hungerFull;
-  if (primaryFull) {
-    emit('any:full', undefined);
-    return 'mouth-only';
   }
   setStats({
     hambre: current.hambre + food.hunger,

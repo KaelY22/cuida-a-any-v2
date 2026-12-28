@@ -215,8 +215,7 @@ export class RoomScene extends Phaser.Scene {
   private wireEvents(): void {
     this.offs.push(
       on('stats:changed', () => this.applyFace()),
-      on('any:ate', () => this.any.playEat()),
-      on('any:full', () => this.any.mouthOnly()),
+      on('any:ate', (food) => this.any.playEat(food.kind === 'bebida')),
       on('any:refused', () => this.any.refuse()),
       on('any:mouth', (open) => this.any.openMouth(open)),
       on('any:petted', () => this.any.react()),

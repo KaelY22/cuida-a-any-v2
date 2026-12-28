@@ -6,7 +6,6 @@ export interface EventMap {
   'stats:changed': Stats;
   'any:petted': undefined;
   'any:ate': Food;
-  'any:full': undefined;
   'any:refused': undefined;
   'any:mouth': boolean;
   'room:go': RoomId;

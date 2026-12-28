@@ -47,6 +47,8 @@ const EAT_CHEW_MS = 150;
 const EAT_CHEW_AUDIO_MS = 1541;
 const NAA_COOLDOWN_MS = 350;
 const PET_SOUND_COOLDOWN_MS = 600;
+const REFUSE_NO_DELAY_MS = 260;
+const REFUSE_CLOSE_MS = 500;
 export const EAT_TOTAL_MS = EAT_OPEN_MS + EAT_CHEW_AUDIO_MS;
 
 export function expressionFor(stats: Stats): AnyExpression {
@@ -143,7 +145,7 @@ export class Any {
     this.refreshFrame();
   }
 
-  playEat(): void {
+  playEat(drink: boolean): void {
     if (this.sleeping) return;
     this.stopEating();
     const wasOpen = this.mouthOpen;
@@ -165,7 +167,10 @@ export class Any {
       });
       this.eatTimers.push(chew);
     }, EAT_OPEN_MS);
-    this.later(() => this.stopEating(), EAT_TOTAL_MS);
+    this.later(() => {
+      if (drink) this.scene.sound.play('drink', { volume: 0.6 });
+      this.stopEating();
+    }, EAT_TOTAL_MS);
   }
 
   openMouth(open: boolean): void {
@@ -175,17 +180,15 @@ export class Any {
     this.refreshFrame();
   }
 
-  mouthOnly(): void {
+  refuse(): void {
     if (this.sleeping || this.destroyed || this.eating) return;
     this.openMouth(true);
     this.later(() => {
       if (!this.eating) this.openMouth(false);
-    }, 450);
-  }
-
-  refuse(): void {
-    if (this.sleeping || this.destroyed) return;
-    this.scene.sound.play('no', { volume: 0.6 });
+    }, REFUSE_CLOSE_MS);
+    this.later(() => {
+      if (!this.destroyed) this.scene.sound.play('no', { volume: 0.6 });
+    }, REFUSE_NO_DELAY_MS);
   }
 
   react(): void {

@@ -4,6 +4,7 @@ export const SFX = {
   eat: 'eat_3.ogg',
   pet_1: 'a7a7e7e7e7e.ogg',
   pet_2: 'a7e7e7e.mp3',
+  drink: 'a7777.ogg',
   no: 'no.ogg',
 } as const;
 
