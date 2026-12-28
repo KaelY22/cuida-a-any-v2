@@ -28,21 +28,40 @@
         img.src = '/assets/any/any_normal.webp';
       });
 
-      const drawAny = async () => {
+      let tintCanvas = null;
+      const drawAny = async (phase) => {
         const img = await loadAny();
         const s = 640 / 624;
         ctx.save();
-        ctx.fillStyle = 'rgba(74,47,42,0.16)';
+        ctx.fillStyle = phase === 'noche' ? 'rgba(24,28,52,0.24)' : 'rgba(74,47,42,0.16)';
         ctx.beginPath();
         ctx.ellipse(1280, 1268, 168, 26, 0, 0, Math.PI * 2);
         ctx.fill();
-        ctx.drawImage(img, 1280 - s * 317.5, 1270 - s * 636, s * 640, s * 640);
+        let src = img;
+        if (phase === 'noche') {
+          if (!tintCanvas) {
+            tintCanvas = document.createElement('canvas');
+            tintCanvas.width = 640; tintCanvas.height = 640;
+          }
+          const t = tintCanvas.getContext('2d');
+          t.clearRect(0, 0, 640, 640);
+          t.globalCompositeOperation = 'source-over';
+          t.drawImage(img, 0, 0);
+          t.globalCompositeOperation = 'multiply';
+          t.fillStyle = 'rgb(210,215,238)';
+          t.fillRect(0, 0, 640, 640);
+          t.globalCompositeOperation = 'destination-in';
+          t.drawImage(img, 0, 0);
+          t.globalCompositeOperation = 'source-over';
+          src = tintCanvas;
+        }
+        ctx.drawImage(src, 1280 - s * 317.5, 1270 - s * 636, s * 640, s * 640);
         ctx.restore();
       };
 
       window.__render = async (phase, any = false) => {
         drawBackdrop(canvas, room, phase);
-        if (any) await drawAny();
+        if (any) await drawAny(phase);
       };
 
       window.__snap = async (phase, any = false) => {

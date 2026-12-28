@@ -1,4 +1,4 @@
-import { withAlpha } from './color';
+import { mixHex, withAlpha } from './color';
 import type { PhaseStyle } from './lighting';
 import { projectX, projectY } from './projection';
 import { windowRect, type Rect } from './shell';
@@ -33,7 +33,7 @@ function ellipseBlob(
   ctx.restore();
 }
 
-function drawSky(ctx: CanvasRenderingContext2D, spec: ShellSpec, style: PhaseStyle, g: Rect, horizon: number): void {
+function drawSky(ctx: CanvasRenderingContext2D, style: PhaseStyle, g: Rect, horizon: number): void {
   const sky = ctx.createLinearGradient(0, g.y1, 0, horizon);
   sky.addColorStop(0, style.sky.top);
   sky.addColorStop(0.55, style.sky.mid);
@@ -120,7 +120,6 @@ function drawSky(ctx: CanvasRenderingContext2D, spec: ShellSpec, style: PhaseSty
   haze.addColorStop(1, withAlpha(style.sky.bottom, 0.55));
   ctx.fillStyle = haze;
   ctx.fillRect(g.x1, horizon - skyH * 0.35, skyW, skyH * 0.35);
-  void spec;
 }
 
 function drawGround(ctx: CanvasRenderingContext2D, style: PhaseStyle, g: Rect, horizon: number): void {
@@ -190,7 +189,7 @@ function drawExterior(ctx: CanvasRenderingContext2D, spec: ShellSpec, style: Pha
   ctx.rect(g.x1, g.y1, g.x2 - g.x1, g.y2 - g.y1);
   ctx.clip();
 
-  drawSky(ctx, spec, style, g, horizon);
+  drawSky(ctx, style, g, horizon);
   drawHills(ctx, style, g, horizon);
   drawGround(ctx, style, g, horizon);
 
@@ -253,11 +252,55 @@ function drawWindowFrame(ctx: CanvasRenderingContext2D, spec: ShellSpec, style: 
   ctx.lineWidth = 1.5;
   ctx.strokeRect(g.x1 - 0.5, g.y1 - 0.5, g.x2 - g.x1 + 1, g.y2 - g.y1 + 1);
 
-  const sillShadow = ctx.createLinearGradient(0, r.y2, 0, r.y2 + 30);
-  sillShadow.addColorStop(0, 'rgba(74,60,48,0.28)');
+  const sillH = 13;
+  const sillGrad = ctx.createLinearGradient(0, r.y2, 0, r.y2 + sillH);
+  sillGrad.addColorStop(0, c.baseboard);
+  sillGrad.addColorStop(1, mixHex(c.baseboard, c.line, 0.28));
+  ctx.fillStyle = sillGrad;
+  ctx.fillRect(r.x1 - 14, r.y2, r.x2 - r.x1 + 28, sillH);
+  ctx.fillStyle = withAlpha(c.line, 0.5);
+  ctx.fillRect(r.x1 - 14, r.y2 + sillH - 1.5, r.x2 - r.x1 + 28, 1.5);
+
+  const sillShadow = ctx.createLinearGradient(0, r.y2 + sillH, 0, r.y2 + sillH + 34);
+  sillShadow.addColorStop(0, 'rgba(74,60,48,0.26)');
+  sillShadow.addColorStop(0.45, 'rgba(74,60,48,0.1)');
   sillShadow.addColorStop(1, 'rgba(74,60,48,0)');
   ctx.fillStyle = sillShadow;
-  ctx.fillRect(r.x1 - 8, r.y2 + framePx, r.x2 - r.x1 + 16, 30);
+  ctx.fillRect(r.x1 - 10, r.y2 + sillH, r.x2 - r.x1 + 20, 34);
+}
+
+function drawCurtainRod(ctx: CanvasRenderingContext2D, spec: ShellSpec, style: PhaseStyle): void {
+  const cam = spec.camera;
+  const c = style.interior;
+  const z = spec.depth - 0.04;
+  const xs = spec.curtains.flatMap((cu) => [cu.from, cu.to]);
+  const left = Math.min(...xs) - 0.1;
+  const right = Math.max(...xs) + 0.1;
+  const top = Math.min(...spec.curtains.map((cu) => cu.top)) + 0.035;
+  const x1 = projectX(cam, left, z);
+  const x2 = projectX(cam, right, z);
+  const y = projectY(cam, top, z);
+  const thick = Math.max(4, (cam.focal * 0.024) / z);
+  const grad = ctx.createLinearGradient(0, y - thick, 0, y + thick);
+  grad.addColorStop(0, c.frameHi);
+  grad.addColorStop(0.5, c.frame);
+  grad.addColorStop(1, c.frameShadow);
+  ctx.strokeStyle = grad;
+  ctx.lineWidth = thick;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(x1, y);
+  ctx.lineTo(x2, y);
+  ctx.stroke();
+  for (const fx of [x1, x2]) {
+    const finial = ctx.createRadialGradient(fx - thick * 0.6, y - thick * 0.6, 0, fx, y, thick * 1.7);
+    finial.addColorStop(0, c.frameHi);
+    finial.addColorStop(1, c.frameShadow);
+    ctx.fillStyle = finial;
+    ctx.beginPath();
+    ctx.arc(fx, y, thick * 1.7, 0, Math.PI * 2);
+    ctx.fill();
+  }
 }
 
 function drawCurtain(ctx: CanvasRenderingContext2D, spec: ShellSpec, style: PhaseStyle, curtain: CurtainSpec): void {
@@ -356,4 +399,5 @@ export function drawWindow(ctx: CanvasRenderingContext2D, spec: ShellSpec, style
   drawExterior(ctx, spec, style);
   drawWindowFrame(ctx, spec, style);
   for (const curtain of spec.curtains) drawCurtain(ctx, spec, style, curtain);
+  drawCurtainRod(ctx, spec, style);
 }

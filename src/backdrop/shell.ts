@@ -212,24 +212,47 @@ function drawFloor(ctx: CanvasRenderingContext2D, spec: ShellSpec, style: PhaseS
   tracePoly(ctx, pts);
   ctx.clip();
 
-  ctx.lineWidth = 2;
-  ctx.strokeStyle = withAlpha('#7d6f5e', 0.11);
-  const xs = [-2.4, -0.8, 0.8, 2.4];
-  for (const x of xs) {
-    const a = project(cam, x, 0, spec.depth);
-    const b = project(cam, x, 0, NEAR_Z);
-    ctx.beginPath();
-    ctx.moveTo(a.x, a.y);
-    ctx.lineTo(b.x, b.y);
-    ctx.stroke();
+  const edges = [-3.2, -2.4, -0.8, 0.8, 2.4, 3.2];
+  const rows = [spec.depth, 5.3, 3.7, 2.1, NEAR_Z];
+  for (let i = 0; i < edges.length - 1; i++) {
+    for (let j = 0; j < rows.length - 1; j++) {
+      const x0 = edges[i]!;
+      const x1 = edges[i + 1]!;
+      const z0 = rows[j]!;
+      const z1 = rows[j + 1]!;
+      poly(
+        ctx,
+        [
+          [projectX(cam, x0, z0), projectY(cam, 0, z0)],
+          [projectX(cam, x1, z0), projectY(cam, 0, z0)],
+          [projectX(cam, x1, z1), projectY(cam, 0, z1)],
+          [projectX(cam, x0, z1), projectY(cam, 0, z1)],
+        ],
+        (i + j) % 2 === 0 ? 'rgba(255,255,255,0.04)' : 'rgba(124,108,90,0.028)',
+      );
+    }
   }
-  for (let z = 5.3; z > NEAR_Z; z -= 1.6) {
-    const a = project(cam, -spec.width / 2, 0, z);
-    const b = project(cam, spec.width / 2, 0, z);
-    ctx.beginPath();
-    ctx.moveTo(a.x, a.y);
-    ctx.lineTo(b.x, b.y);
-    ctx.stroke();
+
+  ctx.lineWidth = 2;
+  for (const [offset, color] of [[0, withAlpha('#7d6f5e', 0.11)], [1.5, 'rgba(255,255,255,0.16)']] as const) {
+    ctx.strokeStyle = color;
+    const xs = [-2.4, -0.8, 0.8, 2.4];
+    for (const x of xs) {
+      const a = project(cam, x, 0, spec.depth);
+      const b = project(cam, x, 0, NEAR_Z);
+      ctx.beginPath();
+      ctx.moveTo(a.x + offset, a.y);
+      ctx.lineTo(b.x + offset, b.y);
+      ctx.stroke();
+    }
+    for (let z = 5.3; z > NEAR_Z; z -= 1.6) {
+      const a = project(cam, -spec.width / 2, 0, z);
+      const b = project(cam, spec.width / 2, 0, z);
+      ctx.beginPath();
+      ctx.moveTo(a.x, a.y + offset);
+      ctx.lineTo(b.x, b.y + offset);
+      ctx.stroke();
+    }
   }
 
   const wallShadow = ctx.createLinearGradient(0, r.y2, 0, r.y2 + 70);
@@ -255,6 +278,8 @@ function drawBaseboards(ctx: CanvasRenderingContext2D, spec: ShellSpec, style: P
   ctx.fillRect(r.x1, backTop, r.x2 - r.x1, r.y2 - backTop);
   ctx.fillStyle = 'rgba(70,58,46,0.28)';
   ctx.fillRect(r.x1, backTop - 2, r.x2 - r.x1, 2);
+  ctx.fillStyle = 'rgba(255,255,255,0.5)';
+  ctx.fillRect(r.x1, backTop, r.x2 - r.x1, 1.5);
   const topSoft = ctx.createLinearGradient(0, backTop - 26, 0, backTop);
   topSoft.addColorStop(0, 'rgba(80,66,52,0)');
   topSoft.addColorStop(1, 'rgba(80,66,52,0.16)');

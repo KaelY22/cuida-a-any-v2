@@ -51,47 +51,52 @@ export function drawFloorReflection(ctx: CanvasRenderingContext2D, spec: ShellSp
 
 export function drawSunPatch(ctx: CanvasRenderingContext2D, spec: ShellSpec, style: PhaseStyle): void {
   const s = style.shaft;
-  if (!s) return;
+  if (!s || s.alpha <= 0) return;
   const w = spec.window;
   const D = spec.depth;
   const hit = (Xw: number, Yw: number): [number, number] => {
     const t = Yw / -s.dy;
     const X = Xw + s.dx * t;
-    const Z = D + s.dz * t;
-    return [projectX(spec.camera, X, Math.max(Z, 0.9)), projectY(spec.camera, 0, Math.max(Z, 0.9))];
+    const Z = Math.max(D + s.dz * t, 0.9);
+    return [projectX(spec.camera, X, Z), projectY(spec.camera, 0, Z)];
   };
-  const p1 = hit(w.x1, w.y1);
-  const p2 = hit(w.x2, w.y1);
-  const p3 = hit(w.x2, w.y2);
-  const p4 = hit(w.x1, w.y2);
-  const farMidX = (p1[0] + p2[0]) / 2;
-  const farMidY = (p1[1] + p2[1]) / 2;
-  const nearMidX = (p3[0] + p4[0]) / 2;
-  const nearMidY = (p3[1] + p4[1]) / 2;
-
-  ctx.save();
-  floorPath(ctx, spec);
-  ctx.clip();
-  ctx.globalCompositeOperation = 'screen';
-  try {
-    ctx.filter = 'blur(7px)';
-  } catch {
-    void 0;
-  }
-  const g = ctx.createLinearGradient(farMidX, farMidY, nearMidX, nearMidY);
-  g.addColorStop(0, withAlpha(s.color, s.alpha * 0.95));
-  g.addColorStop(0.45, withAlpha(s.color, s.alpha * 0.62));
-  g.addColorStop(1, withAlpha(s.color, s.alpha * 0.08));
-  ctx.fillStyle = g;
-  ctx.beginPath();
-  ctx.moveTo(p1[0], p1[1]);
-  ctx.lineTo(p2[0], p2[1]);
-  ctx.lineTo(p3[0], p3[1]);
-  ctx.lineTo(p4[0], p4[1]);
-  ctx.closePath();
-  ctx.fill();
-  ctx.filter = 'none';
-  ctx.restore();
+  const pts: Array<[number, number]> = [hit(w.x1, w.y1), hit(w.x2, w.y1), hit(w.x2, w.y2), hit(w.x1, w.y2)];
+  const cx = pts.reduce((a, p) => a + p[0], 0) / 4;
+  const cy = pts.reduce((a, p) => a + p[1], 0) / 4;
+  const farY = (pts[0]![1] + pts[1]![1]) / 2;
+  const nearY = (pts[2]![1] + pts[3]![1]) / 2;
+  const layer = (scale: number, blur: number, stops: Array<[number, number]>): void => {
+    ctx.save();
+    floorPath(ctx, spec);
+    ctx.clip();
+    ctx.globalCompositeOperation = 'screen';
+    ctx.filter = `blur(${blur}px)`;
+    const g = ctx.createLinearGradient(0, farY, 0, nearY);
+    for (const [t, a] of stops) g.addColorStop(t, withAlpha(s.color, s.alpha * a));
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    pts.forEach(([px, py], i) => {
+      const x = cx + (px - cx) * scale;
+      const y = cy + (py - cy) * scale;
+      if (i === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    });
+    ctx.closePath();
+    ctx.fill();
+    ctx.filter = 'none';
+    ctx.restore();
+  };
+  layer(1.22, 26, [
+    [0, 0.36],
+    [0.45, 0.28],
+    [0.8, 0.1],
+    [1, 0],
+  ]);
+  layer(0.78, 11, [
+    [0, 0.52],
+    [0.5, 0.26],
+    [1, 0],
+  ]);
 }
 
 export function drawWindowHalo(ctx: CanvasRenderingContext2D, spec: ShellSpec, style: PhaseStyle): void {

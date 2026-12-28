@@ -48,10 +48,10 @@ export const BASE_SHELL: Omit<ShellSpec, 'id' | 'window' | 'curtains' | 'lamp'> 
 export const SALA_SHELL: ShellSpec = {
   ...BASE_SHELL,
   id: 'sala',
-  window: { x1: -1.85, x2: 1.85, y1: 0.12, y2: 2.58, mullions: [-0.617, 0.617], frame: 0.05 },
+  window: { x1: -1.35, x2: 1.35, y1: 0.95, y2: 2.42, mullions: [0], frame: 0.055 },
   curtains: [
-    { from: -3.18, to: -1.38, top: 2.76, bottom: 0.015, folds: 7 },
-    { from: 1.38, to: 3.18, top: 2.76, bottom: 0.015, folds: 7 },
+    { from: -1.86, to: -1.3, top: 2.56, bottom: 0.02, folds: 4 },
+    { from: 1.3, to: 1.86, top: 2.56, bottom: 0.02, folds: 4 },
   ],
   lamp: { x: 0, z: 4.0, radius: 0.34 },
 };
