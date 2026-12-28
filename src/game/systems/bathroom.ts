@@ -19,6 +19,7 @@ const SUDS_COUNT = 20;
 const BUBBLE_CLEAN = 5;
 const BUBBLE_DROP_MS = 130;
 const DROP_SPAWN_MS = 55;
+const SOAP_SUDS_MS = 45;
 const DRAG_TOLERANCE = 8;
 const MAX_ALPHA = 0.92;
 const HOME_MS = 240;
@@ -76,6 +77,7 @@ export class Bathroom {
   private showerTween: Phaser.Tweens.Tween | null = null;
   private rinseAccum = 0;
   private dropAccum = 0;
+  private soapAccum = 0;
   private destroyed = false;
 
   constructor(
@@ -134,8 +136,9 @@ export class Bathroom {
     this.drag = null;
     this.pointer.x = wx;
     this.pointer.y = wy;
+    this.soapAccum = 0;
     if (kind === 'soap') {
-      if (!this.moved || this.any.containsPoint(wx, wy)) this.applySuds();
+      if (!this.moved) this.applySuds();
       this.returnHome(this.soap, this.soapHome, 'soap');
       return;
     }
@@ -146,12 +149,28 @@ export class Bathroom {
 
   cancel(): void {
     this.drag = null;
+    this.soapAccum = 0;
+    this.rinseAccum = 0;
+    this.dropAccum = 0;
     this.returnHome(this.soap, this.soapHome, 'soap', true);
     this.returnHome(this.shower, this.showerHome, 'shower', true);
   }
 
   update(_time: number, delta: number): void {
     if (this.destroyed) return;
+    if (this.drag === 'soap') {
+      if (!this.any.containsPoint(this.pointer.x, this.pointer.y) || this.bubbles.length >= SUDS_COUNT) {
+        this.soapAccum = 0;
+        return;
+      }
+      this.soapAccum += delta;
+      while (this.soapAccum >= SOAP_SUDS_MS && this.bubbles.length < SUDS_COUNT) {
+        this.soapAccum -= SOAP_SUDS_MS;
+        this.addSudsAt(this.pointer.x, this.pointer.y);
+      }
+      return;
+    }
+    this.soapAccum = 0;
     if (this.drag !== 'shower') {
       this.rinseAccum = 0;
       this.dropAccum = 0;
@@ -210,6 +229,7 @@ export class Bathroom {
     this.grab = { x: target.x - wx, y: target.y - wy };
     this.rinseAccum = 0;
     this.dropAccum = 0;
+    this.soapAccum = 0;
     target.setDepth(6);
   }
 
@@ -238,20 +258,42 @@ export class Bathroom {
       const marginBottom = 24;
       const x = bounds.x + marginX + Math.random() * Math.max(1, bounds.width - marginX * 2);
       const y = bounds.y + marginTop + Math.random() * Math.max(1, bounds.height - marginTop - marginBottom);
-      const scale = Phaser.Math.FloatBetween(0.42, 1.12);
-      const sprite = this.scene.add.image(x, y, BUBBLE_TEXTURE).setDepth(7).setScale(scale).setAlpha(0);
-      this.scene.tweens.add({ targets: sprite, alpha: MAX_ALPHA, duration: 160 });
-      const float = this.scene.tweens.add({
-        targets: sprite,
-        y: y - Phaser.Math.Between(5, 16),
-        duration: Phaser.Math.Between(900, 1600),
-        delay: Phaser.Math.Between(0, 240),
-        yoyo: true,
-        repeat: -1,
-        ease: 'Sine.easeInOut',
-      });
-      this.bubbles.push({ sprite, float });
+      this.spawnBubble(x, y);
     }
+  }
+
+  private addSudsAt(wx: number, wy: number): void {
+    if (this.destroyed || !this.any.isVisible() || this.bubbles.length >= SUDS_COUNT) return;
+    const bounds = this.any.bounds();
+    const marginX = 18;
+    const marginY = 24;
+    const x = Phaser.Math.Clamp(
+      wx + Phaser.Math.Between(-26, 26),
+      bounds.x + marginX,
+      bounds.x + bounds.width - marginX,
+    );
+    const y = Phaser.Math.Clamp(
+      wy + Phaser.Math.Between(-22, 22),
+      bounds.y + marginY,
+      bounds.y + bounds.height - marginY,
+    );
+    this.spawnBubble(x, y);
+  }
+
+  private spawnBubble(x: number, y: number): void {
+    const scale = Phaser.Math.FloatBetween(0.42, 1.12);
+    const sprite = this.scene.add.image(x, y, BUBBLE_TEXTURE).setDepth(7).setScale(scale).setAlpha(0);
+    this.scene.tweens.add({ targets: sprite, alpha: MAX_ALPHA, duration: 160 });
+    const float = this.scene.tweens.add({
+      targets: sprite,
+      y: y - Phaser.Math.Between(5, 16),
+      duration: Phaser.Math.Between(900, 1600),
+      delay: Phaser.Math.Between(0, 240),
+      yoyo: true,
+      repeat: -1,
+      ease: 'Sine.easeInOut',
+    });
+    this.bubbles.push({ sprite, float });
   }
 
   private dropBubble(): void {
