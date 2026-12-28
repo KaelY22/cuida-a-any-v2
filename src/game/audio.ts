@@ -1,11 +1,9 @@
 export const SFX = {
-  eat_1: 'eat_1.ogg',
-  eat_2: 'eat_2.ogg',
-  hu2u1: 'hu2u1.ogg',
-  hu2u2: 'hu2u2.ogg',
-  squish: 'squish.mp3',
-  rinse: 'water_splash.ogg',
   click: 'click.ogg',
+  naa: 'naa22.mp3',
+  eat: 'eat_3.ogg',
+  pet_1: 'a7a7e7e7e7e.ogg',
+  pet_2: 'a7e7e7e.mp3',
 } as const;
 
 export type SfxKey = keyof typeof SFX;

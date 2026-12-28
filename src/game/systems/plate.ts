@@ -102,13 +102,13 @@ export class FoodPlate {
     const cx = this.container.x;
     const cy = this.container.y + FOOD_CENTER_Y;
     const near = Phaser.Math.Distance.Between(cx, cy, mouth.x, mouth.y) <= BITE_RADIUS;
-    if (this.nearMouth) {
-      this.nearMouth = false;
-      emit('any:mouth', false);
-    }
     if (near) {
       this.hideForEating();
       feedAny(this.foodDef);
+    }
+    if (this.nearMouth) {
+      this.nearMouth = false;
+      emit('any:mouth', false);
     }
     this.returnHome();
   }

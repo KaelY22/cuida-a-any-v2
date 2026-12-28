@@ -44,7 +44,10 @@ const BREATH_MS = 3200;
 const HOP_PX = 24;
 const EAT_OPEN_MS = 320;
 const EAT_CHEW_MS = 150;
-export const EAT_TOTAL_MS = 2500;
+const EAT_CHEW_AUDIO_MS = 1541;
+const NAA_COOLDOWN_MS = 350;
+const PET_SOUND_COOLDOWN_MS = 600;
+export const EAT_TOTAL_MS = EAT_OPEN_MS + EAT_CHEW_AUDIO_MS;
 
 export function expressionFor(stats: Stats): AnyExpression {
   if (stats.salud < 30) return 'enferma';
@@ -78,6 +81,8 @@ export class Any {
   private breathTween: Phaser.Tweens.Tween | null = null;
   private hopTween: Phaser.Tweens.Tween | null = null;
   private destroyed = false;
+  private lastNaaAt = -Infinity;
+  private lastPetSoundAt = -Infinity;
 
   constructor(
     private readonly scene: Phaser.Scene,
@@ -141,11 +146,12 @@ export class Any {
   playEat(): void {
     if (this.sleeping) return;
     this.stopEating();
+    const wasOpen = this.mouthOpen;
     this.eating = true;
     this.mouthOpen = false;
     this.sprite.setTexture('any_boca_abierta');
-    this.later(() => this.scene.sound.play('eat_1', { volume: 0.55 }), EAT_OPEN_MS);
-    this.later(() => this.scene.sound.play('eat_2', { volume: 0.55 }), EAT_OPEN_MS + 580);
+    if (!wasOpen) this.playNaa();
+    this.later(() => this.scene.sound.play('eat', { volume: 0.6 }), EAT_OPEN_MS);
     this.later(() => {
       let flip = false;
       const chew = this.scene.time.addEvent({
@@ -165,12 +171,16 @@ export class Any {
   openMouth(open: boolean): void {
     if (this.eating || this.sleeping || this.mouthOpen === open) return;
     this.mouthOpen = open;
+    if (open) this.playNaa();
     this.refreshFrame();
   }
 
   react(): void {
     if (this.sleeping || this.destroyed) return;
-    this.scene.sound.play(Phaser.Math.RND.pick(['hu2u1', 'hu2u2']), { volume: 0.6 });
+    if (this.scene.time.now - this.lastPetSoundAt >= PET_SOUND_COOLDOWN_MS) {
+      this.lastPetSoundAt = this.scene.time.now;
+      this.scene.sound.play(Phaser.Math.RND.pick(['pet_1', 'pet_2']), { volume: 0.6 });
+    }
     this.killTween(this.hopTween);
     this.sprite.y = this.y;
     this.hopTween = this.scene.tweens.add({
@@ -266,6 +276,12 @@ export class Any {
 
   private killTween(tween: Phaser.Tweens.Tween | null): void {
     if (tween && tween.parent) tween.remove();
+  }
+
+  private playNaa(): void {
+    if (this.scene.time.now - this.lastNaaAt < NAA_COOLDOWN_MS) return;
+    this.lastNaaAt = this.scene.time.now;
+    this.scene.sound.play('naa', { volume: 0.55 });
   }
 
   private later(fn: () => void, delay: number): void {
