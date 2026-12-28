@@ -12,7 +12,7 @@
   <body>
     <div id="wrap"><canvas id="c" width="2560" height="1440"></canvas></div>
     <script type="module">
-      import { drawBackdrop } from '/src/backdrop/index.ts';
+      import { drawBackdrop, drawForeground } from '/src/backdrop/index.ts';
       import { ROOMS } from '/src/content/rooms.ts';
 
       const canvas = document.getElementById('c');
@@ -66,6 +66,7 @@
       window.__render = async (phase, any = false) => {
         drawBackdrop(canvas, room, phase);
         if (any) await drawAny(phase);
+        drawForeground(canvas, room, phase);
       };
 
       window.__snap = async (phase, any = false) => {

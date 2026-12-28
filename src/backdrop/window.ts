@@ -1,4 +1,4 @@
-import { mixHex, withAlpha } from './color';
+import { mixHex, tinted, withAlpha } from './color';
 import type { PhaseStyle } from './lighting';
 import { projectX, projectY } from './projection';
 import { windowRect, type Rect } from './shell';
@@ -181,6 +181,91 @@ function drawHills(ctx: CanvasRenderingContext2D, style: PhaseStyle, g: Rect, ho
   ctx.fill();
 }
 
+function drawGarden(ctx: CanvasRenderingContext2D, style: PhaseStyle, g: Rect, horizon: number): void {
+  const w = g.x2 - g.x1;
+  const h = g.y2 - horizon;
+  const tint = style.tint;
+
+  ctx.fillStyle = style.sky.hills[0];
+  ctx.beginPath();
+  ctx.moveTo(g.x1, horizon + 8);
+  ctx.quadraticCurveTo(g.x1 + w * 0.28, horizon - 30, g.x1 + w * 0.52, horizon - 8);
+  ctx.quadraticCurveTo(g.x1 + w * 0.78, horizon - 34, g.x2 + 4, horizon - 2);
+  ctx.lineTo(g.x2 + 4, horizon + 40);
+  ctx.lineTo(g.x1, horizon + 40);
+  ctx.closePath();
+  ctx.fill();
+
+  const treeX = g.x1 + w * 0.72;
+  const treeY = horizon - 4;
+  ctx.fillStyle = tinted('#8a6a4e', tint);
+  ctx.fillRect(treeX - 4, treeY - 34, 8, 36);
+  ctx.fillStyle = style.sky.hills[1];
+  ctx.beginPath();
+  ctx.arc(treeX, treeY - 52, 25, 0, Math.PI * 2);
+  ctx.arc(treeX - 19, treeY - 40, 18, 0, Math.PI * 2);
+  ctx.arc(treeX + 20, treeY - 42, 19, 0, Math.PI * 2);
+  ctx.fill();
+
+  const bushCol = tinted('#9cb08d', tint);
+  for (const [u, r] of [[0.14, 13], [0.34, 10], [0.51, 12], [0.9, 11]] as const) {
+    const bx = g.x1 + w * u;
+    ctx.fillStyle = bushCol;
+    ctx.beginPath();
+    ctx.arc(bx, horizon - 5, r, 0, Math.PI * 2);
+    ctx.arc(bx + r * 0.7, horizon - 1, r * 0.7, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  const fenceTop = horizon - 12;
+  const fenceBot = horizon + 16;
+  const wood = tinted('#c99c6d', tint);
+  const woodDark = tinted('#a67a52', tint);
+  ctx.fillStyle = wood;
+  ctx.fillRect(g.x1, fenceTop, w, fenceBot - fenceTop);
+  ctx.fillStyle = woodDark;
+  ctx.fillRect(g.x1, fenceTop, w, 4);
+  ctx.fillRect(g.x1, fenceBot - 4, w, 4);
+  ctx.strokeStyle = withAlpha('#6b4a30', 0.45);
+  ctx.lineWidth = 2;
+  const picketW = 11;
+  for (let x = g.x1 + picketW; x < g.x2; x += picketW) {
+    ctx.beginPath();
+    ctx.moveTo(x, fenceTop + 3);
+    ctx.lineTo(x, fenceBot - 3);
+    ctx.stroke();
+  }
+
+  const grass = ctx.createLinearGradient(0, fenceBot, 0, g.y2);
+  grass.addColorStop(0, style.sky.groundTop);
+  grass.addColorStop(1, style.sky.groundBottom);
+  ctx.fillStyle = grass;
+  ctx.fillRect(g.x1, fenceBot, w, g.y2 - fenceBot + 2);
+
+  ctx.strokeStyle = withAlpha(tinted('#7b9a62', tint), 0.5);
+  ctx.lineWidth = 2.4;
+  for (const u of [0.2, 0.42, 0.66, 0.84]) {
+    const rx = g.x1 + w * u;
+    const ry = fenceBot + h * 0.35;
+    ctx.beginPath();
+    ctx.moveTo(rx, ry);
+    ctx.quadraticCurveTo(rx + 10, ry - 4, rx + 22, ry);
+    ctx.stroke();
+  }
+
+  for (const [u, v, col] of [
+    [0.18, 0.62, '#e8a0a0'],
+    [0.52, 0.5, '#f0cf8d'],
+    [0.78, 0.72, '#e8a0a0'],
+    [0.36, 0.82, '#f0cf8d'],
+  ] as const) {
+    ctx.fillStyle = tinted(col, tint);
+    ctx.beginPath();
+    ctx.arc(g.x1 + w * u, fenceBot + h * v, 3, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
 function drawExterior(ctx: CanvasRenderingContext2D, spec: ShellSpec, style: PhaseStyle): void {
   const g = glassRect(spec);
   const gh = g.y2 - g.y1;
@@ -191,8 +276,12 @@ function drawExterior(ctx: CanvasRenderingContext2D, spec: ShellSpec, style: Pha
   ctx.clip();
 
   drawSky(ctx, style, g, horizon);
-  drawHills(ctx, style, g, horizon);
-  drawGround(ctx, style, g, horizon);
+  if (spec.window.view === 'garden') {
+    drawGarden(ctx, style, g, horizon);
+  } else {
+    drawHills(ctx, style, g, horizon);
+    drawGround(ctx, style, g, horizon);
+  }
 
   if (style.id === 'noche') {
     ctx.fillStyle = withAlpha('#0a1024', style.windowDim);

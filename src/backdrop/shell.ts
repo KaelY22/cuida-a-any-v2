@@ -212,6 +212,7 @@ function drawFloor(ctx: CanvasRenderingContext2D, spec: ShellSpec, style: PhaseS
   tracePoly(ctx, pts);
   ctx.clip();
 
+  const tile = spec.floorKind === 'tile';
   const edges = [-3.2, -2.4, -0.8, 0.8, 2.4, 3.2];
   const rows = [spec.depth, 5.3, 3.7, 2.1, NEAR_Z];
   for (let i = 0; i < edges.length - 1; i++) {
@@ -228,13 +229,22 @@ function drawFloor(ctx: CanvasRenderingContext2D, spec: ShellSpec, style: PhaseS
           [projectX(cam, x1, z1), projectY(cam, 0, z1)],
           [projectX(cam, x0, z1), projectY(cam, 0, z1)],
         ],
-        (i + j) % 2 === 0 ? 'rgba(255,255,255,0.04)' : 'rgba(124,108,90,0.028)',
+        (i + j) % 2 === 0
+          ? tile
+            ? 'rgba(255,255,255,0.14)'
+            : 'rgba(255,255,255,0.04)'
+          : tile
+            ? 'rgba(124,108,90,0.07)'
+            : 'rgba(124,108,90,0.028)',
       );
     }
   }
 
-  ctx.lineWidth = 2.4;
-  for (const [offset, color] of [[0, withAlpha(c.outline, 0.17)], [1.5, 'rgba(255,255,255,0.14)']] as const) {
+  ctx.lineWidth = tile ? 3 : 2.4;
+  const lineSpecs: Array<[number, string]> = tile
+    ? [[0, withAlpha(c.outline, 0.32)], [1.5, 'rgba(255,255,255,0.24)']]
+    : [[0, withAlpha(c.outline, 0.17)], [1.5, 'rgba(255,255,255,0.14)']];
+  for (const [offset, color] of lineSpecs) {
     ctx.strokeStyle = color;
     const xs = [-2.4, -0.8, 0.8, 2.4];
     for (const x of xs) {
@@ -267,7 +277,7 @@ function project(cam: Camera, x: number, y: number, z: number): { x: number; y: 
   return { x: projectX(cam, x, z), y: projectY(cam, y, z) };
 }
 
-function strokePts(ctx: CanvasRenderingContext2D, pts: Array<[number, number]>, color: string, width: number, close = false): void {
+export function strokePts(ctx: CanvasRenderingContext2D, pts: Array<[number, number]>, color: string, width: number, close = false): void {
   ctx.beginPath();
   for (let i = 0; i < pts.length; i++) {
     const [px, py] = pts[i]!;
@@ -374,11 +384,11 @@ function drawCove(ctx: CanvasRenderingContext2D, spec: ShellSpec, style: PhaseSt
   }
 }
 
-function out(style: PhaseStyle, alpha = 0.9): string {
+export function out(style: PhaseStyle, alpha = 0.9): string {
   return withAlpha(style.interior.outline, alpha);
 }
 
-function fillQuad(
+export function fillQuad(
   ctx: CanvasRenderingContext2D,
   pts: Array<[number, number]>,
   fill: string,
@@ -425,58 +435,16 @@ function fillQuad(
   }
 }
 
-function pp(cam: Camera, x: number, y: number, z: number): [number, number] {
+export function pp(cam: Camera, x: number, y: number, z: number): [number, number] {
   return [projectX(cam, x, z), projectY(cam, y, z)];
 }
 
 const TRIM = '#efe8dc';
-const DOOR_ENTRY = '#a98663';
-const DOOR_ENTRY_HI = '#bd9a75';
-const DOOR_ENTRY_LO = '#8d6d4f';
 const DOOR_INNER = '#f2ece0';
 const DOOR_INNER_LO = '#ddd4c4';
 const HANDLE = '#c9b089';
-const SHELF_WOOD = '#e6d2b4';
-const SHELF_EDGE = '#c9b190';
-const BOOK_A = '#c7b299';
-const BOOK_B = '#b98f72';
-const TRINKET = '#d9a97f';
-const POT = '#f6f1e8';
-const LEAF = '#8fa78a';
-const LEAF2 = '#74906f';
 
-function drawEntryDoor(ctx: CanvasRenderingContext2D, spec: ShellSpec, style: PhaseStyle): void {
-  const cam = spec.camera;
-  const z = spec.depth - 0.02;
-  const x1 = -3.06;
-  const x2 = -2.22;
-  const yTop = 2.06;
-  const pad = 0.085;
-  const tint = style.tint;
-  const seam = out(style);
-  const pts = (a: number, b: number, c: number, d: number): Array<[number, number]> => [
-    pp(cam, a, d, z),
-    pp(cam, b, d, z),
-    pp(cam, b, c, z),
-    pp(cam, a, c, z),
-  ];
-  fillQuad(ctx, pts(x1 - pad, x2 + pad, 0, yTop + pad), tinted(TRIM, tint), seam, 3);
-  fillQuad(ctx, pts(x1, x2, 0.025, yTop), tinted(DOOR_ENTRY, tint), seam, 3);
-  fillQuad(ctx, pts(x1 + 0.13, x2 - 0.13, 0.98, 1.84), tinted(DOOR_ENTRY_HI, tint), withAlpha(style.interior.outline, 0.5), 2.4, 6);
-  fillQuad(ctx, pts(x1 + 0.13, x2 - 0.13, 0.24, 0.82), tinted(DOOR_ENTRY_LO, tint), withAlpha(style.interior.outline, 0.55), 2.4, 6);
-  const hx = x2 - 0.14;
-  const hy = 1.02;
-  const plate = [pp(cam, hx - 0.035, hy + 0.08, z - 0.005), pp(cam, hx + 0.035, hy + 0.08, z - 0.005), pp(cam, hx + 0.035, hy - 0.08, z - 0.005), pp(cam, hx - 0.035, hy - 0.08, z - 0.005)] as Array<[number, number]>;
-  fillQuad(ctx, plate, tinted(HANDLE, tint), seam, 2.4, 5);
-  const leverA = pp(cam, hx, hy, z - 0.01);
-  const leverB = pp(cam, hx - 0.11, hy, z - 0.01);
-  strokePts(ctx, [leverA, leverB], seam, 9);
-  strokePts(ctx, [leverA, leverB], tinted(HANDLE, tint), 5);
-  const floorShadow = pts(x1, x2, 0, 0.02);
-  fillQuad(ctx, floorShadow, withAlpha('#4a3629', 0.14));
-}
-
-function drawInteriorDoor(ctx: CanvasRenderingContext2D, spec: ShellSpec, style: PhaseStyle): void {
+export function drawInteriorDoor(ctx: CanvasRenderingContext2D, spec: ShellSpec, style: PhaseStyle): void {
   const cam = spec.camera;
   const x = spec.width / 2 - 0.02;
   const z1 = 3.1;
@@ -511,136 +479,6 @@ function drawInteriorDoor(ctx: CanvasRenderingContext2D, spec: ShellSpec, style:
   strokePts(ctx, [leverA, leverB], tinted(HANDLE, tint), 5);
 }
 
-function miniBox(
-  ctx: CanvasRenderingContext2D,
-  cam: Camera,
-  style: PhaseStyle,
-  b: { x1: number; x2: number; y1: number; y2: number; z1: number; z2: number },
-  frontHex: string,
-  topHex: string,
-  sideHex: string,
-  r = 3,
-): void {
-  const seam = out(style, 0.85);
-  const sx = (b.x1 + b.x2) / 2 < 0 ? b.x2 : b.x1;
-  const front: Array<[number, number]> = [pp(cam, b.x1, b.y1, b.z1), pp(cam, b.x2, b.y1, b.z1), pp(cam, b.x2, b.y2, b.z1), pp(cam, b.x1, b.y2, b.z1)];
-  const top: Array<[number, number]> = [pp(cam, b.x1, b.y2, b.z1), pp(cam, b.x2, b.y2, b.z1), pp(cam, b.x2, b.y2, b.z2), pp(cam, b.x1, b.y2, b.z2)];
-  const side: Array<[number, number]> = [pp(cam, sx, b.y1, b.z1), pp(cam, sx, b.y2, b.z1), pp(cam, sx, b.y2, b.z2), pp(cam, sx, b.y1, b.z2)];
-  fillQuad(ctx, side, tinted(sideHex, style.tint), seam, 2.2, r);
-  fillQuad(ctx, top, tinted(topHex, style.tint), seam, 2.2, r);
-  fillQuad(ctx, front, tinted(frontHex, style.tint), seam, 2.2, r);
-}
-
-function miniPot(
-  ctx: CanvasRenderingContext2D,
-  cam: Camera,
-  style: PhaseStyle,
-  x: number,
-  z: number,
-  rTop: number,
-  rBot: number,
-  yTop: number,
-  yBot: number,
-  topHex: string,
-  sideHex: string,
-): void {
-  const seam = out(style, 0.85);
-  const tx = projectX(cam, x, z);
-  const ty = projectY(cam, yTop, z);
-  const by = projectY(cam, yBot, z);
-  const rxT = (cam.focal * rTop) / z;
-  const ryT = Math.max(1, (rxT * (cam.eyeY - yTop)) / z);
-  const rxB = (cam.focal * rBot) / z;
-  const ryB = Math.max(1, (rxB * (cam.eyeY - yBot)) / z);
-  ctx.beginPath();
-  ctx.moveTo(tx - rxT, ty);
-  ctx.lineTo(tx - rxB, by);
-  ctx.ellipse(tx, by, rxB, ryB, 0, Math.PI, 0, true);
-  ctx.lineTo(tx + rxT, ty);
-  ctx.ellipse(tx, ty, rxT, ryT, 0, 0, Math.PI, false);
-  ctx.closePath();
-  ctx.fillStyle = tinted(sideHex, style.tint);
-  ctx.fill();
-  ctx.strokeStyle = seam;
-  ctx.lineWidth = 2.4;
-  ctx.lineJoin = 'round';
-  ctx.stroke();
-  ctx.beginPath();
-  ctx.ellipse(tx, ty, rxT, ryT, 0, 0, Math.PI * 2);
-  ctx.fillStyle = tinted(topHex, style.tint);
-  ctx.fill();
-  ctx.stroke();
-}
-
-function miniLeaf(ctx: CanvasRenderingContext2D, style: PhaseStyle, x: number, y: number, len: number, ang: number, hex: string): void {
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.rotate(ang);
-  ctx.beginPath();
-  ctx.moveTo(0, 0);
-  ctx.quadraticCurveTo(len * 0.45, -len * 0.42, len, 0);
-  ctx.quadraticCurveTo(len * 0.45, len * 0.42, 0, 0);
-  ctx.closePath();
-  ctx.fillStyle = tinted(hex, style.tint);
-  ctx.fill();
-  ctx.strokeStyle = out(style, 0.8);
-  ctx.lineWidth = 2;
-  ctx.lineJoin = 'round';
-  ctx.lineCap = 'round';
-  ctx.stroke();
-  ctx.restore();
-}
-
-function shelfUnit(ctx: CanvasRenderingContext2D, cam: Camera, style: PhaseStyle, side: -1 | 1, yTop: number, z1: number, z2: number): void {
-  const xInner = side * 3.2;
-  const xFront = side * 2.94;
-  const thick = 0.06;
-  const tint = style.tint;
-  const seam = out(style);
-  const top: Array<[number, number]> = [pp(cam, xInner, yTop, z1), pp(cam, xFront, yTop, z1), pp(cam, xFront, yTop, z2), pp(cam, xInner, yTop, z2)];
-  const edge: Array<[number, number]> = [pp(cam, xFront, yTop - thick, z1), pp(cam, xFront, yTop, z1), pp(cam, xFront, yTop, z2), pp(cam, xFront, yTop - thick, z2)];
-  const cap: Array<[number, number]> = [pp(cam, xInner, yTop - thick, z1), pp(cam, xFront, yTop - thick, z1), pp(cam, xFront, yTop, z1), pp(cam, xInner, yTop, z1)];
-  const shadow: Array<[number, number]> = [pp(cam, xInner, yTop - thick - 0.16, z1), pp(cam, xInner, yTop - thick - 0.16, z2), pp(cam, xInner, yTop - thick, z2), pp(cam, xInner, yTop - thick, z1)];
-  fillQuad(ctx, shadow, withAlpha('#4a3629', 0.12));
-  fillQuad(ctx, top, tinted(SHELF_WOOD, tint), seam, 2.8);
-  fillQuad(ctx, edge, tinted(SHELF_EDGE, tint), seam, 2.8);
-  fillQuad(ctx, cap, tinted(SHELF_WOOD, tint), seam, 2.8);
-}
-
-function shelfPlant(ctx: CanvasRenderingContext2D, cam: Camera, style: PhaseStyle, x: number, z: number, y: number): void {
-  miniPot(ctx, cam, style, x, z, 0.06, 0.05, y + 0.11, y, POT, BOOK_A);
-  const base = pp(cam, x, y + 0.11, z);
-  const tips: Array<[number, number, number]> = [
-    [-0.02, 0.17, -2.3],
-    [0.015, 0.21, -1.55],
-    [0.04, 0.16, -0.7],
-  ];
-  for (const [dx, dy, ang] of tips) {
-    const tip: [number, number] = [base[0] + dx * 260, base[1] - dy * 160];
-    ctx.beginPath();
-    ctx.moveTo(base[0], base[1]);
-    ctx.quadraticCurveTo(base[0] + dx * 80, base[1] - dy * 110, tip[0], tip[1]);
-    ctx.strokeStyle = tinted('#8d7458', style.tint);
-    ctx.lineWidth = 2.4;
-    ctx.lineCap = 'round';
-    ctx.stroke();
-    miniLeaf(ctx, style, tip[0], tip[1], 20, ang, Math.abs(dx) > 0.03 ? LEAF2 : LEAF);
-  }
-}
-
-function drawSalaWallLife(ctx: CanvasRenderingContext2D, spec: ShellSpec, style: PhaseStyle): void {
-  const cam = spec.camera;
-  shelfUnit(ctx, cam, style, -1, 1.36, 3.45, 4.35);
-  miniBox(ctx, cam, style, { x1: -3.1, x2: -2.99, y1: 1.36, y2: 1.395, z1: 3.58, z2: 3.78 }, BOOK_A, '#efe6d6', BOOK_A);
-  miniBox(ctx, cam, style, { x1: -3.09, x2: -2.995, y1: 1.395, y2: 1.425, z1: 3.6, z2: 3.76 }, BOOK_B, '#efe6d6', BOOK_B);
-  shelfPlant(ctx, cam, style, -3.05, 4.04, 1.36);
-  miniPot(ctx, cam, style, -3.05, 4.22, 0.055, 0.045, 1.425, 1.36, TRINKET, TRINKET);
-  shelfUnit(ctx, cam, style, 1, 1.34, 4.62, 5.5);
-  shelfPlant(ctx, cam, style, 3.05, 4.74, 1.34);
-  miniBox(ctx, cam, style, { x1: 2.99, x2: 3.11, y1: 1.34, y2: 1.42, z1: 4.9, z2: 5.04 }, BOOK_B, BOOK_A, BOOK_B);
-  miniBox(ctx, cam, style, { x1: 3.0, x2: 3.1, y1: 1.42, y2: 1.455, z1: 4.92, z2: 5.02 }, BOOK_A, '#efe6d6', BOOK_A);
-  miniBox(ctx, cam, style, { x1: 2.99, x2: 3.11, y1: 1.34, y2: 1.44, z1: 5.16, z2: 5.36 }, TRINKET, '#e8cdb0', TRINKET);
-}
 
 export function drawShell(ctx: CanvasRenderingContext2D, spec: ShellSpec, style: PhaseStyle): void {
   drawCeiling(ctx, spec, style);
@@ -650,9 +488,4 @@ export function drawShell(ctx: CanvasRenderingContext2D, spec: ShellSpec, style:
   drawCove(ctx, spec, style);
   drawRoomLines(ctx, spec, style);
   drawBaseboards(ctx, spec, style);
-  if (spec.id === 'sala') {
-    drawEntryDoor(ctx, spec, style);
-    drawInteriorDoor(ctx, spec, style);
-    drawSalaWallLife(ctx, spec, style);
-  }
 }

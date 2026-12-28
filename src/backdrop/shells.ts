@@ -8,6 +8,7 @@ export interface WindowSpec {
   y2: number;
   mullions: number[];
   frame: number;
+  view?: 'hills' | 'garden';
 }
 
 export interface CurtainSpec {
@@ -35,6 +36,7 @@ export interface ShellSpec {
   lamp: LampSpec;
   cove: number;
   baseboard: number;
+  floorKind?: 'wood' | 'tile';
 }
 
 const Z_ANY = 2.29;
@@ -73,7 +75,15 @@ export const ROOM_SHELLS: Record<RoomId, ShellSpec> = {
       { from: 1.3, to: 1.64, top: 2.56, bottom: 0.02, folds: 3 },
     ],
   ),
-  cocina: shellFor('cocina', { x1: 0.05, x2: 1.85, y1: 1.0, y2: 2.35, mullions: [0.95], frame: 0.05 }, []),
+  cocina: {
+    ...shellFor(
+      'cocina',
+      { x1: -1.35, x2: 0.05, y1: 1.05, y2: 2.4, mullions: [-0.65], frame: 0.05, view: 'garden' },
+      [],
+      { x: 2.2, z: 3.2, radius: 0.28 },
+    ),
+    floorKind: 'tile',
+  },
   habitacion: shellFor(
     'habitacion',
     { x1: -1.7, x2: -0.3, y1: 1.02, y2: 2.38, mullions: [-1.0], frame: 0.05 },
