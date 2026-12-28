@@ -54,7 +54,8 @@ src/core/simulate.ts            PER_MIN, ASLEEP_PER_MIN (incl. limpieza), decay(
 src/core/actions/eating.ts      feedAny(food) / feedById(id)
 src/core/actions/petting.ts     petAny() (+2 felicidad)
 src/game/config.ts              AUTO, parent 'game', transparent: true, Scale.RESIZE
-src/game/scenes/BootScene.ts    preloads ANY_FRAMES + table + soap/shower → scene.start('Room', { roomId: saved })
+src/game/audio.ts               SFX manifest (ogg/mp3 files in public/assets/audio) + sfxUrl()
+src/game/scenes/BootScene.ts    preloads ANY_FRAMES + table + soap/shower + SFX → scene.start('Room', { roomId: saved })
 src/game/scenes/RoomScene.ts    room setup, table image (depth 3), plate (depth 4), hotspots, input routing, fade transitions, syncBackdrop
 src/game/entities/Any.ts        ANY_FRAMES, POSES, EAT_TOTAL_MS 2500, expressionFor, class Any (breathing 0.9925/3200 ms, mouth, eat, sleep, shadow)
 src/game/systems/camera.ts      fitCamera, worldToScreen, screenToWorld
@@ -81,6 +82,7 @@ public/assets/any/              9 frames 640×640 alpha + any_durmiendo.webp (v1
 public/assets/comida/           112 webp copied from v1
 public/assets/backgrounds/      table.webp (1400×682, alpha; source table.png 3548×1774)
 public/assets/temp/             TEMP placeholders: jabon.webp, regadera.webp + README
+public/assets/audio/            SFX from Pou APK: eat_1, eat_2, hu2u1, hu2u2, squish, water_splash, click
 design/any_sheet.webp           reference sheet (not shipped)
 ```
 
@@ -99,6 +101,7 @@ design/any_sheet.webp           reference sheet (not shipped)
 
 ## STATE
 
+- **12-28 step 8 (audio SFX, from Pou APK)**: 7 sonidos copiados de `res/raw` de Pou (`~/Descargas/pou-decompiled`, `me.pou.app` 1.4.155) a `public/assets/audio/`; manifest en `src/game/audio.ts` (`SFX`, `SFX_KEYS`, `sfxUrl`), precargados en `BootScene`. Hooks: comer `eat_1` (320 ms) + `eat_2` (900 ms) en `Any.playEat`; acariciar `hu2u1`/`hu2u2` random en `Any.react`; jabón `squish` en `Bathroom.applySuds`; regadera loop `water_splash` mientras el chorro cae sobre Any (se corta al salir/soltar/cancelar/destroy); `click` en hotspots y cambio de cuarto (`RoomScene`). `check` + `build` verdes; sin audio en headless. Pendiente de esta tanda: música + mute, recolorear jabón/regadera de Pou, mascotas, logros/iconos. Inventario Pou: 104 foods (ya usados), 6 mascotas × 4 partes, 261 badges, 14 music tracks (~7.2 MB) + ~46 SFX, 185 outfits/76 hats (para cuerpo redondo de Pou, no sirven para Any), escenas 1080×290/wallpapers 675×585 (no sirven), Pou.ttf.
 - **12-27 step 7 (v3 scene rework, deployed)**: backgrounds all replaced (día/noche, real `dressingroom-night.png` in `vestidor-noche`); rooms vestidor + bano; kitchen fridge hotspot moved right, food 145, Any/table lowered; sleep bug fixed (sleeping Any is hidden in every room except habitacion); wardrobe hotspot `armario` `{1310,60,995,1140}` + empty closet (OUTFITS empty); limpieza stat + bath soap/shower interactions with temp sprites. Fridge + closet interiors fully redesigned by diseniador (see DESIGN step 7). Revisor audit applied: soap/shower hit boxes centered on visible art (`SOAP_OFFSET_Y -38` / `SHOWER_OFFSET_Y -17`), `returnHome` kills prior tween and only nulls if still current, armario hotspot clears Any, short-viewport (`max-height: 480px`) closet rules. **Deployed 12-27 to existing Pages project `cuida-a-any`** (production `main`, deployment `75a6080c-46dd-4b6c-8a55-f84670be2eed`, https://cuida-a-any.pages.dev, 141 assets; no new Cloudflare project). **Pending optional**: `public/assets/temp/` real sprites; wardrobe `aria-pressed`/focus retention when outfits arrive. `check`/build green; desktop+mobile headless flows OK; night forced OK; 320×640 + 1366×625 + 390×844 verified; 112 foods.
 - **12-26 step 6**: removed the plate sprite (food sits directly on the table); feeding makes the food vanish and reappear when Any finishes eating; total eat time 5000→**2500 ms** (open 320, chew every 150); table lowered 1280→**1300** (bottom exactly on the floor, plus soft shadow ellipse), cocina Any floorY 1250→**1285**, plate `{1280,1079}`; food size 210→**170**; breathing subtler/slower (`BREATH_DEPTH 0.9925`, `BREATH_MS 3200`). `check` + `build` verde; flow desktop+mobile verde; verificado por píxel que la comida desaparece durante la masticación (~2.9 s) y vuelve, screenshots cocina desktop/móvil revisados.
 - **12-26 step 5**: backgrounds reales (3344×1882, resolución original, webp q88 en `src/assets/backgrounds/`) sustituyen los gradientes CSS; mesa de Kael en la cocina delante de Any (depth 3) con el plato encima (depth 4, `plate {1280,1062}`, mesa bottom 1280, ancho 620); `BITE_RADIUS` 230→130; nuevas posiciones: floorY sala 1270 / cocina 1250 / habitacion 1290, cama `{2170,1010}`, hotspots nevera (izquierda) y cama; paleta cálida chocolate/caramel/crema en base.css, ui.css, debug.css e iconos (stroke `#3d2015`). `check` + `build` verde; flow desktop + mobile todo verde; screenshots revisados (sala/cocina con mesa/plato/habitación/cama/dormida/stats/refri/debug/móvil).

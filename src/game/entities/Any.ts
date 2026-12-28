@@ -144,6 +144,8 @@ export class Any {
     this.eating = true;
     this.mouthOpen = false;
     this.sprite.setTexture('any_boca_abierta');
+    this.later(() => this.scene.sound.play('eat_1', { volume: 0.55 }), EAT_OPEN_MS);
+    this.later(() => this.scene.sound.play('eat_2', { volume: 0.55 }), EAT_OPEN_MS + 580);
     this.later(() => {
       let flip = false;
       const chew = this.scene.time.addEvent({
@@ -168,6 +170,7 @@ export class Any {
 
   react(): void {
     if (this.sleeping || this.destroyed) return;
+    this.scene.sound.play(Phaser.Math.RND.pick(['hu2u1', 'hu2u2']), { volume: 0.6 });
     this.killTween(this.hopTween);
     this.sprite.y = this.y;
     this.hopTween = this.scene.tweens.add({

@@ -149,9 +149,20 @@ export class RoomScene extends Phaser.Scene {
 
   private handleHotspot(id: string): void {
     if (this.transitioning) return;
-    if (id === 'nevera') openPantry();
-    else if (id === 'cama') setAsleep(!getState().asleep);
-    else if (id === 'armario') openWardrobe();
+    if (id === 'nevera') {
+      this.click();
+      openPantry();
+    } else if (id === 'cama') {
+      this.click();
+      setAsleep(!getState().asleep);
+    } else if (id === 'armario') {
+      this.click();
+      openWardrobe();
+    }
+  }
+
+  private click(): void {
+    this.sound.play('click', { volume: 0.5 });
   }
 
   private wireInput(): void {
@@ -222,6 +233,7 @@ export class RoomScene extends Phaser.Scene {
   private goToRoom(id: RoomId): void {
     if (this.transitioning || id === this.room.id) return;
     this.transitioning = true;
+    this.click();
     this.foodPlate?.cancelDrag();
     this.bathroom?.cancel();
     this.pan.cancel();

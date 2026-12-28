@@ -73,6 +73,7 @@ export class Bathroom {
   private rinseAccum = 0;
   private dropAccum = 0;
   private destroyed = false;
+  private rinseSound: Phaser.Sound.BaseSound | null = null;
 
   constructor(
     private readonly scene: Phaser.Scene,
@@ -148,6 +149,7 @@ export class Bathroom {
 
   update(_time: number, delta: number): void {
     if (this.destroyed) return;
+    this.setRinsing(this.drag === 'shower' && this.any.containsPoint(this.pointer.x, this.pointer.y));
     if (this.drag !== 'shower') {
       this.rinseAccum = 0;
       this.dropAccum = 0;
@@ -182,6 +184,7 @@ export class Bathroom {
 
   destroy(): void {
     this.destroyed = true;
+    this.setRinsing(false);
     this.killTween(this.soapTween);
     this.killTween(this.showerTween);
     this.soapTween = null;
@@ -227,6 +230,7 @@ export class Bathroom {
     if (this.destroyed || !this.any.isVisible()) return;
     const missing = SUDS_COUNT - this.bubbles.length;
     if (missing <= 0) return;
+    this.scene.sound.play('squish', { volume: 0.6 });
     const bounds = this.any.bounds();
     for (let i = 0; i < missing; i += 1) {
       const marginX = 18;
@@ -329,6 +333,20 @@ export class Bathroom {
     });
     if (kind === 'soap') this.soapTween = tween;
     else this.showerTween = tween;
+  }
+
+  private setRinsing(on: boolean): void {
+    if (on) {
+      if (!this.rinseSound) {
+        this.rinseSound = this.scene.sound.add('rinse', { loop: true, volume: 0.35 });
+        this.rinseSound.play();
+      }
+      return;
+    }
+    if (!this.rinseSound) return;
+    this.rinseSound.stop();
+    this.rinseSound.destroy();
+    this.rinseSound = null;
   }
 
   private killTween(tween: Phaser.Tweens.Tween | null): void {
