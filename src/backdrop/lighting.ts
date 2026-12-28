@@ -37,6 +37,7 @@ export interface Shaft {
 
 export interface PhaseStyle {
   id: BackdropPhase;
+  tint: RGB;
   interior: typeof NEUTRAL;
   sky: {
     top: string;
@@ -72,6 +73,7 @@ function tintAll(tint: RGB): typeof NEUTRAL {
 export const STYLES: Record<BackdropPhase, PhaseStyle> = {
   dia: {
     id: 'dia',
+    tint: [0.975, 0.966, 0.95],
     interior: tintAll([0.975, 0.966, 0.95]),
     sky: {
       top: '#9cc4e6',
@@ -98,6 +100,7 @@ export const STYLES: Record<BackdropPhase, PhaseStyle> = {
   },
   tarde: {
     id: 'tarde',
+    tint: [0.99, 0.875, 0.755],
     interior: tintAll([0.99, 0.875, 0.755]),
     sky: {
       top: '#8496c4',
@@ -124,6 +127,7 @@ export const STYLES: Record<BackdropPhase, PhaseStyle> = {
   },
   noche: {
     id: 'noche',
+    tint: [0.42, 0.455, 0.56],
     interior: tintAll([0.42, 0.455, 0.56]),
     sky: {
       top: '#0e1732',
