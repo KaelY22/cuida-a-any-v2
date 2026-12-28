@@ -10,6 +10,10 @@ export type FeedResult = 'ate' | 'refused';
 export function feedAny(food: Food): FeedResult {
   const current = getState().stats;
   if (food.kind === 'medicina') {
+    if (Math.round(current.salud) >= 100) {
+      emit('any:refused', undefined);
+      return 'refused';
+    }
     setStats({ salud: current.salud + 22 });
     emit('any:ate', food);
     saveGame();
