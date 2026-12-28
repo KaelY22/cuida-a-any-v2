@@ -388,24 +388,28 @@ function drawSalaCoffeeTable(ctx: CanvasRenderingContext2D, cam: Camera, style: 
   floorShadow(ctx, cam, style, cx, cz, r * 0.94, r * 0.84, 0.27);
   const legR = r * 0.72;
   const legs = [40, 140, 220, 320]
-    .map((deg): [number, number] => {
+    .map((deg) => {
       const a = (deg * Math.PI) / 180;
-      return [cx + legR * Math.cos(a), cz + legR * Math.sin(a)];
+      const back = Math.sin(a) > 0;
+      const rad = back ? r * 0.56 : legR;
+      const slim = deg === 220 ? 0.76 : 1;
+      return { lx: cx + rad * Math.cos(a), lz: cz + rad * Math.sin(a), topW: 0.034 * slim, botW: 0.023 * slim, bottom: deg === 220 ? 0.035 : 0.015 };
     })
-    .sort((a, b) => b[1] - a[1]);
-  for (const [lx, lz] of legs) {
+    .sort((a, b) => b.lz - a.lz);
+  for (const leg of legs) {
+    const { lx, lz, topW, botW, bottom } = leg;
     const pts: Pt[] = [
-      P(cam, lx - 0.034, topY - 0.055, lz),
-      P(cam, lx + 0.034, topY - 0.055, lz),
-      P(cam, lx + 0.023, 0.015, lz),
-      P(cam, lx - 0.023, 0.015, lz),
+      P(cam, lx - topW, topY - 0.055, lz),
+      P(cam, lx + topW, topY - 0.055, lz),
+      P(cam, lx + botW, bottom, lz),
+      P(cam, lx - botW, bottom, lz),
     ];
     drawPoly(ctx, pts, c(PAL.oakDark, style), ln(style), OUT_S);
     const hi: Pt[] = [
-      P(cam, lx - 0.019, topY - 0.075, lz),
-      P(cam, lx - 0.005, topY - 0.075, lz),
-      P(cam, lx - 0.005, 0.05, lz),
-      P(cam, lx - 0.013, 0.05, lz),
+      P(cam, lx - topW * 0.55, topY - 0.075, lz),
+      P(cam, lx - topW * 0.15, topY - 0.075, lz),
+      P(cam, lx - botW * 0.2, bottom + 0.035, lz),
+      P(cam, lx - botW * 0.55, bottom + 0.035, lz),
     ];
     drawPoly(ctx, hi, c(PAL.oak, style, 0.8), undefined);
   }
@@ -459,8 +463,8 @@ function drawSprig(ctx: CanvasRenderingContext2D, cam: Camera, style: PhaseStyle
 }
 
 function drawSalaPouf(ctx: CanvasRenderingContext2D, cam: Camera, style: PhaseStyle): void {
-  const x = -0.88;
-  const z = 2.38;
+  const x = -1.1;
+  const z = 2.34;
   const r = 0.27;
   const h = 0.33;
   floorShadow(ctx, cam, style, x, z, r * 1.35, r * 1.25, 0.15);
