@@ -4,40 +4,43 @@ import { projectX, projectY, type Camera } from './projection';
 import type { ShellSpec } from './shells';
 
 const PAL = {
-  fabric: '#f5eee2',
-  fabricLight: '#fffaF1',
-  fabricShade: '#e2d4bf',
-  fabricDeep: '#c7b69d',
-  pillow: '#efc39c',
-  pillowShade: '#cc966c',
-  sage: '#cbd5bd',
+  fabric: '#f3ebdd',
+  fabricLight: '#fff9ef',
+  fabricShade: '#dfd1bc',
+  fabricDeep: '#c6b49b',
+  pillow: '#eec09a',
+  pillowLight: '#f8d8b8',
+  pillowShade: '#cd9a72',
+  sage: '#c9d3bb',
+  sageLight: '#dfe6d3',
   sageShade: '#9fae90',
-  throw: '#dfb99c',
-  throwShade: '#bc9375',
-  knit: '#efe4d2',
-  knitShade: '#cfbea6',
-  oak: '#dcc19b',
-  oakLight: '#f4e6cd',
-  oakDark: '#b8986e',
-  oakDeep: '#8f7352',
-  rug: '#f4ede3',
-  rugFar: '#fcf8f1',
-  rugEdge: '#dfb79f',
-  rugSage: '#c3cdb6',
-  paper: '#fbf7ee',
-  ceramic: '#f8f3ea',
+  throw: '#dcb596',
+  throwLight: '#ecd0b6',
+  throwShade: '#b98d6d',
+  knit: '#ece1cf',
+  knitLight: '#f8f1e4',
+  knitShade: '#cbb9a1',
+  oak: '#d9be97',
+  oakLight: '#f3e4cb',
+  oakDark: '#b4946c',
+  oakDeep: '#8c7052',
+  rug: '#f1e9dd',
+  rugFar: '#faf5ec',
+  rugEdge: '#ddb69f',
+  rugSage: '#c2ccb5',
+  paper: '#fbf6ec',
+  ceramic: '#f7f2e9',
   ceramicShade: '#d9cdba',
   artBg: '#faf4e8',
   artA: '#dda684',
   artB: '#c98f66',
   artC: '#e9cfae',
-  artD: '#aab99d',
-  pampas: '#ecdac2',
+  artD: '#a8b79c',
   soil: '#6b5646',
-  stem: '#93795b',
+  stem: '#8d7458',
   leafA: '#93ab8d',
-  leafB: '#759276',
-  leafC: '#b3c6a9',
+  leafB: '#74906f',
+  leafC: '#b0c4a6',
   shadow: '#3a2c20',
 };
 
@@ -45,7 +48,6 @@ const OUT = 3.2;
 const OUT_S = 2.2;
 
 type Pt = [number, number];
-type Paint = string | CanvasGradient;
 
 function c(hex: string, style: PhaseStyle, alpha = 1): string {
   const base = tinted(hex, style.tint);
@@ -56,15 +58,11 @@ function ln(style: PhaseStyle, alpha = 0.9): string {
   return withAlpha(style.interior.outline, alpha);
 }
 
-function strokeNow(ctx: CanvasRenderingContext2D, stroke: string, lw: number): void {
-  ctx.strokeStyle = stroke;
-  ctx.lineWidth = lw;
-  ctx.lineJoin = 'round';
-  ctx.lineCap = 'round';
-  ctx.stroke();
+function P(cam: Camera, x: number, y: number, z: number): Pt {
+  return [projectX(cam, x, z), projectY(cam, y, z)];
 }
 
-function tracePts(ctx: CanvasRenderingContext2D, pts: Pt[]): void {
+function polyPath(ctx: CanvasRenderingContext2D, pts: Pt[]): void {
   for (let i = 0; i < pts.length; i++) {
     const p = pts[i]!;
     if (i === 0) ctx.moveTo(p[0], p[1]);
@@ -73,19 +71,31 @@ function tracePts(ctx: CanvasRenderingContext2D, pts: Pt[]): void {
   ctx.closePath();
 }
 
-function quad(ctx: CanvasRenderingContext2D, pts: Pt[], fill: Paint, stroke?: string, lw = OUT): void {
-  ctx.beginPath();
-  tracePts(ctx, pts);
-  ctx.fillStyle = fill;
-  ctx.fill();
-  if (stroke) strokeNow(ctx, stroke, lw);
+function roundedPath(ctx: CanvasRenderingContext2D, pts: Pt[], r: number): void {
+  const n = pts.length;
+  for (let i = 0; i < n; i++) {
+    const prev = pts[(i - 1 + n) % n]!;
+    const cur = pts[i]!;
+    const next = pts[(i + 1) % n]!;
+    const d1 = Math.hypot(prev[0] - cur[0], prev[1] - cur[1]) || 1;
+    const d2 = Math.hypot(next[0] - cur[0], next[1] - cur[1]) || 1;
+    const r1 = Math.min(r, d1 / 2);
+    const r2 = Math.min(r, d2 / 2);
+    const ax = cur[0] + ((prev[0] - cur[0]) * r1) / d1;
+    const ay = cur[1] + ((prev[1] - cur[1]) * r1) / d1;
+    const bx = cur[0] + ((next[0] - cur[0]) * r2) / d2;
+    const by = cur[1] + ((next[1] - cur[1]) * r2) / d2;
+    if (i === 0) ctx.moveTo(ax, ay);
+    else ctx.lineTo(ax, ay);
+    ctx.quadraticCurveTo(cur[0], cur[1], bx, by);
+  }
+  ctx.closePath();
 }
 
-function smooth(ctx: CanvasRenderingContext2D, pts: Pt[], fill: Paint, stroke?: string, lw = OUT): void {
+function blobPath(ctx: CanvasRenderingContext2D, pts: Pt[]): void {
   const n = pts.length;
   const last = pts[n - 1]!;
   const first = pts[0]!;
-  ctx.beginPath();
   ctx.moveTo((last[0] + first[0]) / 2, (last[1] + first[1]) / 2);
   for (let i = 0; i < n; i++) {
     const cur = pts[i]!;
@@ -93,1013 +103,765 @@ function smooth(ctx: CanvasRenderingContext2D, pts: Pt[], fill: Paint, stroke?: 
     ctx.quadraticCurveTo(cur[0], cur[1], (cur[0] + next[0]) / 2, (cur[1] + next[1]) / 2);
   }
   ctx.closePath();
+}
+
+function paint(ctx: CanvasRenderingContext2D, fill: string, stroke?: string, lw = OUT): void {
   ctx.fillStyle = fill;
   ctx.fill();
-  if (stroke) strokeNow(ctx, stroke, lw);
-}
-
-function strokePoly(ctx: CanvasRenderingContext2D, pts: Pt[], stroke: string, lw: number): void {
-  ctx.beginPath();
-  tracePts(ctx, pts);
-  strokeNow(ctx, stroke, lw);
-}
-
-function rrect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number, fill: Paint, stroke?: string, lw = OUT): void {
-  const rad = Math.max(0, Math.min(r, Math.abs(w) / 2, Math.abs(h) / 2));
-  ctx.beginPath();
-  ctx.moveTo(x + rad, y);
-  ctx.lineTo(x + w - rad, y);
-  ctx.quadraticCurveTo(x + w, y, x + w, y + rad);
-  ctx.lineTo(x + w, y + h - rad);
-  ctx.quadraticCurveTo(x + w, y + h, x + w - rad, y + h);
-  ctx.lineTo(x + rad, y + h);
-  ctx.quadraticCurveTo(x, y + h, x, y + h - rad);
-  ctx.lineTo(x, y + rad);
-  ctx.quadraticCurveTo(x, y, x + rad, y);
-  ctx.closePath();
-  ctx.fillStyle = fill;
-  ctx.fill();
-  if (stroke) strokeNow(ctx, stroke, lw);
-}
-
-function ell(ctx: CanvasRenderingContext2D, cx: number, cy: number, rx: number, ry: number, fill: Paint, stroke?: string, lw = OUT): void {
-  ctx.beginPath();
-  ctx.ellipse(cx, cy, Math.abs(rx), Math.abs(ry), 0, 0, Math.PI * 2);
-  ctx.fillStyle = fill;
-  ctx.fill();
-  if (stroke) strokeNow(ctx, stroke, lw);
-}
-
-function px(cam: Camera, x: number, z: number): number {
-  return projectX(cam, x, z);
-}
-
-function py(cam: Camera, y: number, z: number): number {
-  return projectY(cam, y, z);
-}
-
-function vgrad(ctx: CanvasRenderingContext2D, y1: number, y2: number, stops: Array<[number, string]>): CanvasGradient {
-  const g = ctx.createLinearGradient(0, y1, 0, y2);
-  for (const [t, col] of stops) g.addColorStop(t, col);
-  return g;
-}
-
-function hgrad(ctx: CanvasRenderingContext2D, x1: number, x2: number, stops: Array<[number, string]>): CanvasGradient {
-  const g = ctx.createLinearGradient(x1, 0, x2, 0);
-  for (const [t, col] of stops) g.addColorStop(t, col);
-  return g;
-}
-
-function softShadow(ctx: CanvasRenderingContext2D, style: PhaseStyle, alpha: number, blur: number, path: () => void): void {
-  ctx.save();
-  ctx.filter = `blur(${blur}px)`;
-  ctx.beginPath();
-  path();
-  ctx.fillStyle = c(PAL.shadow, style, alpha);
-  ctx.fill();
-  ctx.restore();
-}
-
-function highlight(ctx: CanvasRenderingContext2D, draw: () => void, alpha = 0.35, width = 2.4): void {
-  ctx.save();
-  ctx.strokeStyle = withAlpha('#ffffff', alpha);
-  ctx.lineWidth = width;
-  ctx.lineCap = 'round';
-  ctx.beginPath();
-  draw();
-  ctx.stroke();
-  ctx.restore();
-}
-
-function leg(ctx: CanvasRenderingContext2D, style: PhaseStyle, x: number, yTop: number, yBot: number, topW: number, botW: number, splay = 0, lw = OUT_S): void {
-  ctx.beginPath();
-  ctx.moveTo(x - topW, yTop);
-  ctx.lineTo(x + topW, yTop);
-  ctx.lineTo(x + splay + botW, yBot);
-  ctx.lineTo(x + splay - botW, yBot);
-  ctx.closePath();
-  ctx.fillStyle = hgrad(ctx, x - botW, x + botW, [
-    [0, c(PAL.oak, style)],
-    [0.45, c(PAL.oakLight, style)],
-    [1, c(PAL.oakDeep, style)],
-  ]);
-  ctx.fill();
-  strokeNow(ctx, ln(style, 0.85), lw);
-}
-
-function wavyHang(ctx: CanvasRenderingContext2D, x1: number, x2: number, yTop: number, yBot: number, bumps: number): void {
-  ctx.beginPath();
-  ctx.moveTo(x1, yTop);
-  ctx.lineTo(x1, yBot - 8);
-  const w = (x2 - x1) / bumps;
-  for (let i = 0; i < bumps; i++) {
-    ctx.quadraticCurveTo(x1 + w * (i + 0.5), yBot + 10, x1 + w * (i + 1), yBot - 6);
-  }
-  ctx.lineTo(x2, yTop);
-  ctx.closePath();
-}
-
-function drawSalaRug(ctx: CanvasRenderingContext2D, spec: ShellSpec, style: PhaseStyle): void {
-  const cam = spec.camera;
-  const x1 = -3.26;
-  const x2 = -0.62;
-  const zFar = 5.95;
-  const zNear = 3.0;
-  const pt = (x: number, z: number): Pt => [px(cam, x, z), py(cam, 0, z)];
-  const outer: Pt[] = [pt(x1, zFar), pt(x2, zFar), pt(x2, zNear), pt(x1, zNear)];
-
-  softShadow(ctx, style, 0.16, 10, () => {
-    const s: Pt[] = [pt(x1 - 0.04, zFar + 0.05), pt(x2 + 0.04, zFar + 0.05), pt(x2 + 0.04, zNear + 0.06), pt(x1 - 0.04, zNear + 0.06)];
-    tracePts(ctx, s);
-  });
-
-  const fringeN = 22;
-  for (let i = 0; i < fringeN; i++) {
-    const fx = x1 + ((x2 - x1) * (i + 0.5)) / fringeN;
-    const a = pt(fx, zNear);
-    const b = pt(fx, zNear - 0.075);
-    ctx.strokeStyle = c(PAL.rugEdge, style, 0.7);
-    ctx.lineWidth = 2;
+  if (stroke) {
+    ctx.strokeStyle = stroke;
+    ctx.lineWidth = lw;
+    ctx.lineJoin = 'round';
     ctx.lineCap = 'round';
-    ctx.beginPath();
-    ctx.moveTo(a[0], a[1]);
-    ctx.lineTo(b[0], b[1]);
     ctx.stroke();
   }
-
-  quad(
-    ctx,
-    outer,
-    vgrad(ctx, outer[0]![1], outer[3]![1], [
-      [0, c(PAL.rug, style, 0.97)],
-      [0.4, c(PAL.rugFar, style, 0.96)],
-      [1, c(PAL.rug, style, 0.97)],
-    ]),
-  );
-
-  const inset = (d: number): Pt[] => [pt(x1 + d, zFar - d), pt(x2 - d, zFar - d), pt(x2 - d, zNear + d), pt(x1 + d, zNear + d)];
-  strokePoly(ctx, outer, ln(style, 0.8), 2.8);
-  strokePoly(ctx, inset(0.17), c(PAL.rugEdge, style, 0.6), 2.8);
-  strokePoly(ctx, inset(0.28), c(PAL.rugSage, style, 0.45), 2);
-
-  const sheen = ctx.createLinearGradient(outer[0]![0], outer[0]![1], outer[2]![0], outer[2]![1]);
-  sheen.addColorStop(0, withAlpha('#ffffff', 0.08));
-  sheen.addColorStop(0.5, withAlpha('#ffffff', 0));
-  sheen.addColorStop(1, withAlpha('#ffffff', 0.05));
-  quad(ctx, outer, sheen);
 }
 
-function drawSofa(ctx: CanvasRenderingContext2D, spec: ShellSpec, style: PhaseStyle): void {
-  const cam = spec.camera;
-  const xL = -3.12;
-  const xR = -0.9;
-  const zF = 4.62;
-  const zB = 5.66;
-  const armW = 0.28;
-  const innerL = xL + armW;
-  const innerR = xR - armW;
-  const zBackFace = 5.38;
-  const seatY = 0.5;
-  const baseY = 0.33;
-  const backY = 1.0;
-  const baseBot = 0.12;
-  const armY = 0.74;
+function drawPoly(ctx: CanvasRenderingContext2D, pts: Pt[], fill: string, stroke?: string, lw = OUT): void {
+  ctx.beginPath();
+  polyPath(ctx, pts);
+  paint(ctx, fill, stroke, lw);
+}
 
-  const floor = (x: number, z: number): Pt => [px(cam, x, z), py(cam, 0, z)];
-  softShadow(ctx, style, 0.22, 16, () => {
-    tracePts(ctx, [floor(xL - 0.06, zF - 0.18), floor(xR + 0.06, zF - 0.18), floor(xR + 0.08, zB + 0.1), floor(xL - 0.08, zB + 0.1)]);
-  });
+function drawRounded(ctx: CanvasRenderingContext2D, pts: Pt[], fill: string, stroke: string | undefined, lw: number, r: number): void {
+  ctx.beginPath();
+  roundedPath(ctx, pts, r);
+  paint(ctx, fill, stroke, lw);
+}
 
-  for (const [lx, lz, dark, splay] of [
-    [xL + 0.22, zB - 0.16, true, -0.03],
-    [xR - 0.22, zB - 0.16, true, 0.03],
-    [xL + 0.22, zF + 0.12, false, -0.04],
-    [xR - 0.22, zF + 0.12, false, 0.04],
-  ] as const) {
-    if (dark) continue;
-    leg(ctx, style, px(cam, lx, lz), py(cam, baseBot, lz), py(cam, 0, lz), 5, 6.5, splay, 2.6);
-  }
+function drawBlob(ctx: CanvasRenderingContext2D, pts: Pt[], fill: string, stroke?: string, lw = OUT): void {
+  ctx.beginPath();
+  blobPath(ctx, pts);
+  paint(ctx, fill, stroke, lw);
+}
 
-  const fx1 = px(cam, xL, zF);
-  const fx2 = px(cam, xR, zF);
-  rrect(
-    ctx,
-    fx1 + 2,
-    py(cam, baseY, zF),
-    fx2 - fx1 - 4,
-    py(cam, baseBot, zF) - py(cam, baseY, zF),
-    14,
-    vgrad(ctx, py(cam, baseY, zF), py(cam, baseBot, zF), [
-      [0, c(PAL.fabricShade, style)],
-      [1, c(PAL.fabricDeep, style)],
-    ]),
-    ln(style, 0.85),
-  );
+function line(ctx: CanvasRenderingContext2D, a: Pt, b: Pt, stroke: string, lw: number): void {
+  ctx.beginPath();
+  ctx.moveTo(a[0], a[1]);
+  ctx.lineTo(b[0], b[1]);
+  ctx.strokeStyle = stroke;
+  ctx.lineWidth = lw;
+  ctx.lineCap = 'round';
+  ctx.stroke();
+}
 
-  const cushions = 2;
-  const cw = (innerR - innerL) / cushions;
-  for (let i = 0; i < cushions; i++) {
-    const cx1 = innerL + cw * i + 0.015;
-    const cx2 = innerL + cw * (i + 1) - 0.015;
-    smooth(
-      ctx,
-      [
-        [px(cam, cx1, zF - 0.04), py(cam, seatY, zF - 0.04)],
-        [px(cam, cx2, zF - 0.04), py(cam, seatY, zF - 0.04)],
-        [px(cam, cx2, zBackFace), py(cam, seatY, zBackFace)],
-        [px(cam, cx1, zBackFace), py(cam, seatY, zBackFace)],
-      ],
-      vgrad(ctx, py(cam, seatY, zBackFace), py(cam, seatY, zF - 0.04), [
-        [0, c(PAL.fabric, style)],
-        [1, c(PAL.fabricLight, style)],
-      ]),
-      ln(style, 0.65),
-      2.4,
-    );
-    const sxf1 = px(cam, cx1, zF - 0.04);
-    const sxf2 = px(cam, cx2, zF - 0.04);
-    const syT = py(cam, seatY, zF - 0.04);
-    const syB = py(cam, baseY, zF - 0.04);
-    rrect(
-      ctx,
-      sxf1,
-      syT,
-      sxf2 - sxf1,
-      syB - syT,
-      20,
-      vgrad(ctx, syT, syB, [
-        [0, c(PAL.fabricLight, style)],
-        [0.45, c(PAL.fabric, style)],
-        [1, c(PAL.fabricShade, style)],
-      ]),
-      ln(style, 0.85),
-    );
-    highlight(ctx, () => {
-      ctx.moveTo(sxf1 + 14, syT + 7);
-      ctx.lineTo(sxf2 - 14, syT + 7);
-    }, 0.45, 2.6);
-  }
+function curvePath(ctx: CanvasRenderingContext2D, a: Pt, ctrl: Pt, b: Pt): void {
+  ctx.beginPath();
+  ctx.moveTo(a[0], a[1]);
+  ctx.quadraticCurveTo(ctrl[0], ctrl[1], b[0], b[1]);
+}
 
-  for (let i = 0; i < cushions; i++) {
-    const cx1 = innerL + cw * i + 0.02;
-    const cx2 = innerL + cw * (i + 1) - 0.02;
-    const bx1 = px(cam, cx1, zBackFace);
-    const bx2 = px(cam, cx2, zBackFace);
-    const byTop = py(cam, backY, zBackFace);
-    const byBot = py(cam, seatY, zBackFace);
-    rrect(
-      ctx,
-      bx1,
-      byTop,
-      bx2 - bx1,
-      byBot - byTop + 4,
-      28,
-      vgrad(ctx, byTop, byBot, [
-        [0, c(PAL.fabricLight, style)],
-        [0.5, c(PAL.fabric, style)],
-        [1, c(PAL.fabricShade, style)],
-      ]),
-      ln(style, 0.85),
-    );
-    highlight(ctx, () => {
-      ctx.ellipse((bx1 + bx2) / 2, byTop + (byBot - byTop) * 0.3, (bx2 - bx1) * 0.3, (byBot - byTop) * 0.16, 0, Math.PI * 1.1, Math.PI * 1.9);
-    }, 0.4, 2.6);
-  }
+function stemCurve(ctx: CanvasRenderingContext2D, style: PhaseStyle, a: Pt, ctrl: Pt, b: Pt, lw: number, hex: string): void {
+  curvePath(ctx, a, ctrl, b);
+  ctx.strokeStyle = ln(style, 0.85);
+  ctx.lineWidth = lw + 3.2;
+  ctx.lineCap = 'round';
+  ctx.stroke();
+  curvePath(ctx, a, ctrl, b);
+  ctx.strokeStyle = c(hex, style);
+  ctx.lineWidth = lw;
+  ctx.stroke();
+}
 
-  const pillow = (x1p: number, x2p: number, z: number, bot: number, top: number, tilt: number, col: string, shadeCol: string): void => {
-    const tl: Pt = [px(cam, x1p + tilt, z), py(cam, top, z)];
-    const tr: Pt = [px(cam, x2p + tilt, z), py(cam, top, z)];
-    const br: Pt = [px(cam, x2p, z), py(cam, bot, z)];
-    const bl: Pt = [px(cam, x1p, z), py(cam, bot, z)];
-    smooth(
-      ctx,
-      [bl, br, tr, tl],
-      vgrad(ctx, top > bot ? py(cam, top, z) : tl[1], br[1], [
-        [0, c(col, style)],
-        [1, c(shadeCol, style)],
-      ]),
-      ln(style, 0.85),
-    );
-    highlight(ctx, () => {
-      ctx.ellipse((bl[0] + tr[0]) / 2, (bl[1] + tr[1]) / 2 - 4, (br[0] - bl[0]) * 0.22, (bl[1] - tl[1]) * 0.2, -0.3, Math.PI * 1.05, Math.PI * 1.6);
-    }, 0.45, 2.2);
-  };
-  pillow(-2.78, -2.32, 5.24, 0.55, 0.94, 0.05, PAL.pillow, PAL.pillowShade);
-  pillow(-1.72, -1.28, 5.24, 0.55, 0.92, -0.05, PAL.sage, PAL.sageShade);
+function floorShadow(ctx: CanvasRenderingContext2D, cam: Camera, style: PhaseStyle, x: number, z: number, rx: number, rz: number, alpha = 0.16): void {
+  const sx = projectX(cam, x, z);
+  const sy = projectY(cam, 0, z);
+  const rxPx = (cam.focal * rx) / z;
+  const ryPx = (cam.focal * rz * cam.eyeY) / (z * z);
+  if (rxPx <= 0 || ryPx <= 0) return;
+  ctx.save();
+  ctx.translate(sx, sy);
+  ctx.scale(1, ryPx / rxPx);
+  const g = ctx.createRadialGradient(0, 0, 0, 0, 0, rxPx);
+  g.addColorStop(0, c(PAL.shadow, style, alpha));
+  g.addColorStop(0.55, c(PAL.shadow, style, alpha * 0.72));
+  g.addColorStop(1, c(PAL.shadow, style, 0));
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.arc(0, 0, rxPx, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
 
-  const armFaces: Array<{ outer: number; inner: number }> = [
-    { outer: xL, inner: innerL },
-    { outer: xR, inner: innerR },
+interface Box3 {
+  x1: number;
+  x2: number;
+  y1: number;
+  y2: number;
+  z1: number;
+  z2: number;
+}
+
+interface FaceCols {
+  front: string;
+  top: string;
+  side: string;
+}
+
+function visibleSideX(b: Box3): number {
+  const cx = (b.x1 + b.x2) / 2;
+  return cx < 0 ? b.x2 : b.x1;
+}
+
+function boxFaces(cam: Camera, b: Box3): { front: Pt[]; top: Pt[]; side: Pt[] } {
+  const front: Pt[] = [
+    P(cam, b.x1, b.y1, b.z1),
+    P(cam, b.x2, b.y1, b.z1),
+    P(cam, b.x2, b.y2, b.z1),
+    P(cam, b.x1, b.y2, b.z1),
   ];
-  for (const arm of armFaces) {
-    const x1 = Math.min(arm.outer, arm.inner);
-    const x2 = Math.max(arm.outer, arm.inner);
-    quad(
-      ctx,
-      [
-        [px(cam, arm.inner, zF), py(cam, armY, zF)],
-        [px(cam, arm.inner, zB - 0.04), py(cam, armY, zB - 0.04)],
-        [px(cam, arm.inner, zB - 0.04), py(cam, baseBot, zB - 0.04)],
-        [px(cam, arm.inner, zF), py(cam, baseBot, zF)],
-      ],
-      vgrad(ctx, py(cam, armY, zF), py(cam, baseBot, zF), [
-        [0, c(PAL.fabricShade, style)],
-        [1, c(PAL.fabricDeep, style)],
-      ]),
-      ln(style, 0.7),
-      2.4,
-    );
-    quad(
-      ctx,
-      [
-        [px(cam, x1, zF), py(cam, armY, zF)],
-        [px(cam, x2, zF), py(cam, armY, zF)],
-        [px(cam, x2, zB - 0.04), py(cam, armY, zB - 0.04)],
-        [px(cam, x1, zB - 0.04), py(cam, armY, zB - 0.04)],
-      ],
-      vgrad(ctx, py(cam, armY, zB), py(cam, armY, zF), [
-        [0, c(PAL.fabric, style)],
-        [1, c(PAL.fabricLight, style)],
-      ]),
-      ln(style, 0.75),
-      2.6,
-    );
-    const afx1 = px(cam, x1, zF);
-    const afx2 = px(cam, x2, zF);
-    const ayT = py(cam, armY, zF);
-    const ayB = py(cam, baseBot, zF);
-    rrect(
-      ctx,
-      afx1,
-      ayT,
-      afx2 - afx1,
-      ayB - ayT,
-      22,
-      vgrad(ctx, ayT, ayB, [
-        [0, c(PAL.fabricLight, style)],
-        [0.4, c(PAL.fabric, style)],
-        [1, c(PAL.fabricShade, style)],
-      ]),
-      ln(style, 0.85),
-    );
-    highlight(ctx, () => {
-      ctx.moveTo(afx1 + 12, ayT + 9);
-      ctx.lineTo(afx2 - 12, ayT + 9);
-    }, 0.45, 2.4);
-  }
-
-  const blX1 = innerR + 0.03;
-  const blX2 = xR - 0.03;
-  quad(
-    ctx,
-    [
-      [px(cam, blX1, zF - 0.04), py(cam, armY + 0.02, zF - 0.04)],
-      [px(cam, blX2, zF - 0.04), py(cam, armY + 0.02, zF - 0.04)],
-      [px(cam, blX2, zB - 0.08), py(cam, armY + 0.02, zB - 0.08)],
-      [px(cam, blX1, zB - 0.08), py(cam, armY + 0.02, zB - 0.08)],
-    ],
-    vgrad(ctx, py(cam, armY + 0.02, zB), py(cam, armY + 0.02, zF), [
-      [0, c(PAL.throwShade, style)],
-      [1, c(PAL.throw, style)],
-    ]),
-    ln(style, 0.85),
-  );
-  const blfx1 = px(cam, blX1, zF - 0.04);
-  const blfx2 = px(cam, blX2, zF - 0.04);
-  const blT = py(cam, armY + 0.02, zF - 0.04);
-  const blB = py(cam, 0.2, zF - 0.04);
-  wavyHang(ctx, blfx1, blfx2, blT, blB, 2);
-  ctx.fillStyle = vgrad(ctx, blT, blB, [
-    [0, c(PAL.throw, style)],
-    [1, c(PAL.throwShade, style)],
-  ]);
-  ctx.fill();
-  strokeNow(ctx, ln(style, 0.85), OUT);
-  ctx.save();
-  ctx.strokeStyle = c(PAL.throwShade, style, 0.8);
-  ctx.lineWidth = 2;
-  ctx.lineCap = 'round';
-  const blW = blfx2 - blfx1;
-  for (const k of [0.34, 0.67]) {
-    ctx.beginPath();
-    ctx.moveTo(blfx1 + blW * k, blT + 10);
-    ctx.quadraticCurveTo(blfx1 + blW * k + 3, (blT + blB) / 2, blfx1 + blW * k - 2, blB - 12);
-    ctx.stroke();
-  }
-  for (const k of [0.16, 0.5, 0.82]) {
-    const fx = blfx1 + blW * k;
-    ctx.beginPath();
-    ctx.moveTo(fx, blB - 2);
-    ctx.lineTo(fx, blB + 9);
-    ctx.stroke();
-  }
-  ctx.restore();
+  const top: Pt[] = [
+    P(cam, b.x1, b.y2, b.z1),
+    P(cam, b.x2, b.y2, b.z1),
+    P(cam, b.x2, b.y2, b.z2),
+    P(cam, b.x1, b.y2, b.z2),
+  ];
+  const sx = visibleSideX(b);
+  const side: Pt[] = [
+    P(cam, sx, b.y1, b.z1),
+    P(cam, sx, b.y2, b.z1),
+    P(cam, sx, b.y2, b.z2),
+    P(cam, sx, b.y1, b.z2),
+  ];
+  return { front, top, side };
 }
 
-function drawPouf(ctx: CanvasRenderingContext2D, spec: ShellSpec, style: PhaseStyle): void {
-  const cam = spec.camera;
-  const x = -0.95;
-  const z = 3.4;
-  const r = 0.3;
-  const h = 0.34;
-  const cx = px(cam, x, z);
-  const floorY = py(cam, 0, z);
-  const topY = py(cam, h, z);
-  const rx = (cam.focal * r) / z;
-  const ry = rx * 0.17;
-
-  softShadow(ctx, style, 0.22, 8, () => {
-    ctx.ellipse(cx + 6, floorY + 2, rx * 1.12, ry * 1.1, 0, 0, Math.PI * 2);
-  });
-
-  ctx.beginPath();
-  ctx.moveTo(cx - rx * 0.94, topY);
-  ctx.lineTo(cx - rx, floorY);
-  ctx.quadraticCurveTo(cx, floorY + ry * 0.85, cx + rx, floorY);
-  ctx.lineTo(cx + rx * 0.94, topY);
-  ctx.closePath();
-  ctx.fillStyle = hgrad(ctx, cx - rx, cx + rx, [
-    [0, c(PAL.knit, style)],
-    [0.45, c(PAL.knit, style)],
-    [1, c(PAL.knitShade, style)],
-  ]);
-  ctx.fill();
-  strokeNow(ctx, ln(style, 0.88), OUT);
-
-  ctx.strokeStyle = c(PAL.knitShade, style, 0.85);
-  ctx.lineWidth = 2;
-  ctx.lineCap = 'round';
-  for (const k of [-0.45, 0.45]) {
-    ctx.beginPath();
-    ctx.moveTo(cx + rx * k * 0.7, topY + ry * 0.6);
-    ctx.quadraticCurveTo(cx + rx * k * 1.05, (topY + floorY) / 2, cx + rx * k * 0.86, floorY - 6);
-    ctx.stroke();
+function box3(ctx: CanvasRenderingContext2D, cam: Camera, style: PhaseStyle, b: Box3, cols: FaceCols, r = 0, lw = OUT): void {
+  const f = boxFaces(cam, b);
+  const stroke = ln(style);
+  const faces: Array<[Pt[], string]> = [
+    [f.side, cols.side],
+    [f.top, cols.top],
+    [f.front, cols.front],
+  ];
+  for (const [pts, hex] of faces) {
+    if (r > 0) drawRounded(ctx, pts, c(hex, style), stroke, lw, r);
+    else drawPoly(ctx, pts, c(hex, style), stroke, lw);
   }
-
-  ell(
-    ctx,
-    cx,
-    topY,
-    rx * 0.96,
-    ry,
-    hgrad(ctx, cx - rx, cx + rx, [
-      [0, c(PAL.knit, style)],
-      [0.6, c(PAL.fabricLight, style)],
-      [1, c(PAL.knitShade, style)],
-    ]),
-    ln(style, 0.9),
-    OUT,
-  );
-  ell(ctx, cx, topY, rx * 0.6, ry * 0.55, hgrad(ctx, cx - rx, cx + rx, [
-    [0, c(PAL.knitShade, style, 0.35)],
-    [1, c(PAL.knit, style, 0)],
-  ]));
-  ell(ctx, cx, topY + 1, rx * 0.14, ry * 0.2, c(PAL.knitShade, style), ln(style, 0.75), 2);
-  highlight(ctx, () => {
-    ctx.ellipse(cx, topY, rx * 0.72, ry * 0.7, 0, Math.PI * 1.1, Math.PI * 1.6);
-  }, 0.5, 2.2);
 }
 
-function drawCoffeeTable(ctx: CanvasRenderingContext2D, spec: ShellSpec, style: PhaseStyle): void {
-  const cam = spec.camera;
-  const x = -2.05;
-  const z = 3.95;
-  const topY = 0.36;
-  const cx = px(cam, x, z);
-  const cy = py(cam, topY, z);
-  const floorY = py(cam, 0, z);
-  const rx = (cam.focal * 0.6) / z;
-  const ry = rx * 0.16;
-  const thick = 13;
-
-  softShadow(ctx, style, 0.22, 10, () => {
-    ctx.ellipse(cx + 4, floorY + 3, rx * 0.98, ry * 1.05, 0, 0, Math.PI * 2);
-  });
-
-  const legTop = cy + thick * 0.7;
-  for (const [ox, zOff, splay, back] of [[-0.62, 0, -12, true], [0.62, 0, 12, true], [-0.74, 14, -16, false], [0.74, 14, 16, false]] as const) {
-    leg(ctx, style, cx + rx * ox, legTop, floorY - zOff, 6, 8, splay, 2.6);
-    if (back) continue;
-  }
-
-  const shelfY = (cy + floorY) / 2 + 6;
-  ell(
-    ctx,
-    cx,
-    shelfY,
-    rx * 0.62,
-    ry * 0.62,
-    vgrad(ctx, shelfY - ry * 0.6, shelfY + ry * 0.6, [
-      [0, c(PAL.oak, style)],
-      [1, c(PAL.oakDark, style)],
-    ]),
-    ln(style, 0.85),
-    OUT_S,
-  );
-
-  for (const [ox, zOff, splay] of [[-0.74, 14, -16], [0.74, 14, 16]] as const) {
-    leg(ctx, style, cx + rx * ox, cy + thick * 0.4, floorY - zOff + 6, 6, 8, splay, 2.6);
-  }
-
-  ctx.beginPath();
-  ctx.moveTo(cx - rx, cy);
-  ctx.lineTo(cx - rx, cy + thick);
-  ctx.ellipse(cx, cy + thick, rx, ry, 0, Math.PI, 0, false);
-  ctx.lineTo(cx + rx, cy);
-  ctx.closePath();
-  ctx.fillStyle = hgrad(ctx, cx - rx, cx + rx, [
-    [0, c(PAL.oak, style)],
-    [0.5, c(PAL.oakDark, style)],
-    [1, c(PAL.oakDeep, style)],
-  ]);
-  ctx.fill();
-  strokeNow(ctx, ln(style, 0.9), OUT);
-
-  const top = ctx.createLinearGradient(cx - rx, cy - ry, cx + rx, cy + ry);
-  top.addColorStop(0, c(PAL.oakLight, style));
-  top.addColorStop(0.55, c(PAL.oak, style));
-  top.addColorStop(1, c(PAL.oakDark, style));
-  ell(ctx, cx, cy, rx, ry, top, ln(style, 0.9), OUT);
-  highlight(ctx, () => {
-    ctx.ellipse(cx, cy, rx - 9, ry - 5, 0, Math.PI * 1.05, Math.PI * 1.55);
-  }, 0.5, 2.6);
-
-  const bx = cx + 52;
-  for (const [i, col] of [[0, PAL.artB], [1, PAL.artD]] as const) {
-    const by = cy + 2 - i * 11;
-    const bw = 62;
-    const bh = 9;
-    const bx1 = bx - i * 5;
-    quad(
-      ctx,
-      [
-        [bx1 - bw / 2, by],
-        [bx1 + bw / 2, by],
-        [bx1 + bw / 2 + 6, by - bh],
-        [bx1 - bw / 2 + 6, by - bh],
-      ],
-      c(i === 0 ? PAL.paper : PAL.fabricShade, style),
-      ln(style, 0.8),
-      2,
-    );
-    quad(
-      ctx,
-      [
-        [bx1 - bw / 2, by],
-        [bx1 + bw / 2, by],
-        [bx1 + bw / 2, by + 6],
-        [bx1 - bw / 2, by + 6],
-      ],
-      c(col, style),
-      ln(style, 0.8),
-      2,
-    );
-  }
-
-  const mx = cx + 92;
-  const my = cy - 4;
-  ctx.beginPath();
-  ctx.moveTo(mx - 12, my - 26);
-  ctx.lineTo(mx + 12, my - 26);
-  ctx.quadraticCurveTo(mx + 12, my + 2, mx, my + 2);
-  ctx.quadraticCurveTo(mx - 12, my + 2, mx - 12, my - 26);
-  ctx.closePath();
-  ctx.fillStyle = hgrad(ctx, mx - 12, mx + 12, [
-    [0, c(PAL.sage, style)],
-    [1, c(PAL.sageShade, style)],
-  ]);
-  ctx.fill();
-  strokeNow(ctx, ln(style, 0.88), OUT_S);
-  ctx.beginPath();
-  ctx.ellipse(mx + 15, my - 14, 7, 8, 0.3, Math.PI * 0.5, Math.PI * 1.5);
-  strokeNow(ctx, ln(style, 0.88), 4.6);
-  highlight(ctx, () => {
-    ctx.moveTo(mx - 7, my - 22);
-    ctx.lineTo(mx - 7, my - 10);
-  }, 0.4, 2);
-
-  const vx = cx - 26;
-  const vy = cy - 2;
-  ctx.lineCap = 'round';
-  for (const [dx, bend] of [[-7, -48], [2, -60], [10, -42]] as const) {
-    ctx.strokeStyle = c(PAL.stem, style);
-    ctx.lineWidth = 2.2;
-    ctx.beginPath();
-    ctx.moveTo(vx, vy - 26);
-    ctx.quadraticCurveTo(vx + dx * 0.4, vy - 26 + bend * 0.6, vx + dx, vy - 26 + bend);
-    ctx.stroke();
-    for (const [k, off] of [[0.62, 6], [0.86, -6]] as const) {
-      ctx.save();
-      ctx.translate(vx + dx * k + off, vy - 26 + bend * k - 4);
-      ctx.rotate(dx * 0.06 - 0.5);
-      ell(ctx, 0, 0, 9, 4.2, c(k === 0.62 ? PAL.leafA : PAL.leafC, style), ln(style, 0.8), 2);
-      ctx.restore();
-    }
-  }
-  ctx.beginPath();
-  ctx.moveTo(vx - 7, vy - 28);
-  ctx.quadraticCurveTo(vx - 18, vy - 10, vx - 9, vy);
-  ctx.lineTo(vx + 9, vy);
-  ctx.quadraticCurveTo(vx + 18, vy - 10, vx + 7, vy - 28);
-  ctx.closePath();
-  ctx.fillStyle = hgrad(ctx, vx - 16, vx + 16, [
-    [0, c(PAL.ceramic, style)],
-    [0.55, c(PAL.ceramicShade, style)],
-    [1, c(PAL.ceramicShade, style)],
-  ]);
-  ctx.fill();
-  strokeNow(ctx, ln(style, 0.9), OUT_S);
-  ell(ctx, vx, vy - 28, 7, 2.4, c(PAL.ceramic, style), ln(style, 0.9), 2);
+interface CylSpec {
+  x: number;
+  z: number;
+  rTop: number;
+  rBot: number;
+  yTop: number;
+  yBot: number;
+  top: string;
+  side: string;
+  lw?: number;
 }
 
-function drawSideboard(ctx: CanvasRenderingContext2D, spec: ShellSpec, style: PhaseStyle): void {
-  const cam = spec.camera;
-  const x1 = 1.5;
-  const x2 = 2.62;
-  const zF = 5.84;
-  const zB = 6.14;
-  const topY = 0.62;
-  const legY = 0.13;
-  const floor = (x: number, z: number): Pt => [px(cam, x, z), py(cam, 0, z)];
-
-  softShadow(ctx, style, 0.2, 12, () => {
-    tracePts(ctx, [floor(x1 - 0.04, zF - 0.08), floor(x2 + 0.04, zF - 0.08), floor(x2 + 0.05, 6.22), floor(x1 - 0.05, 6.22)]);
-  });
-
-  for (const [lx, splay] of [[x1 + 0.14, -0.04], [x2 - 0.14, 0.04]] as const) {
-    leg(ctx, style, px(cam, lx, zF + 0.06), py(cam, legY, zF + 0.06), py(cam, 0, zF + 0.06), 5.5, 6.5, splay, 2.6);
-  }
-
-  const fx1 = px(cam, x1, zF);
-  const fx2 = px(cam, x2, zF);
-  const fyTop = py(cam, topY, zF);
-  const fyBot = py(cam, legY, zF);
-  rrect(
-    ctx,
-    fx1,
-    fyTop,
-    fx2 - fx1,
-    fyBot - fyTop,
-    16,
-    vgrad(ctx, fyTop, fyBot, [
-      [0, c(PAL.oakLight, style)],
-      [0.4, c(PAL.oak, style)],
-      [1, c(PAL.oakDark, style)],
-    ]),
-    ln(style, 0.9),
-  );
-
-  const midX = px(cam, (x1 + x2) / 2, zF);
-  ctx.strokeStyle = ln(style, 0.6);
-  ctx.lineWidth = 2.2;
-  ctx.lineCap = 'round';
+function cyl(ctx: CanvasRenderingContext2D, cam: Camera, style: PhaseStyle, o: CylSpec): void {
+  const lw = o.lw ?? OUT;
+  const tx = projectX(cam, o.x, o.z);
+  const ty = projectY(cam, o.yTop, o.z);
+  const by = projectY(cam, o.yBot, o.z);
+  const rxT = (cam.focal * o.rTop) / o.z;
+  const ryT = Math.max(1, (rxT * (cam.eyeY - o.yTop)) / o.z);
+  const rxB = (cam.focal * o.rBot) / o.z;
+  const ryB = Math.max(1, (rxB * (cam.eyeY - o.yBot)) / o.z);
+  const stroke = ln(style);
   ctx.beginPath();
-  ctx.moveTo(midX, fyTop + 8);
-  ctx.lineTo(midX, fyBot - 8);
+  ctx.moveTo(tx - rxT, ty);
+  ctx.lineTo(tx - rxB, by);
+  ctx.ellipse(tx, by, rxB, ryB, 0, Math.PI, 0, true);
+  ctx.lineTo(tx + rxT, ty);
+  ctx.ellipse(tx, ty, rxT, ryT, 0, 0, Math.PI, false);
+  ctx.closePath();
+  ctx.fillStyle = c(o.side, style);
+  ctx.fill();
+  const shade = ctx.createLinearGradient(tx - rxT, 0, tx + rxT, 0);
+  shade.addColorStop(0, c(PAL.shadow, style, 0.22));
+  shade.addColorStop(0.32, c(PAL.shadow, style, 0));
+  shade.addColorStop(0.66, c(PAL.paper, style, 0.16));
+  shade.addColorStop(1, c(PAL.shadow, style, 0.14));
+  ctx.fillStyle = shade;
+  ctx.fill();
+  ctx.strokeStyle = stroke;
+  ctx.lineWidth = lw;
+  ctx.lineJoin = 'round';
   ctx.stroke();
-
-  ctx.save();
-  ctx.strokeStyle = c(PAL.oakDark, style, 0.4);
-  ctx.lineWidth = 2;
-  for (const doorX of [fx1 + 10, midX + 8]) {
-    const dw = (midX - fx1 - 16);
-    for (let s = 1; s <= 5; s++) {
-      const sx = doorX + (dw * s) / 6;
-      ctx.beginPath();
-      ctx.moveTo(sx, fyTop + 16);
-      ctx.lineTo(sx, fyBot - 16);
-      ctx.stroke();
-    }
-  }
-  ctx.restore();
-
-  for (const kx of [fx1 + 26, midX - 14, midX + 14, fx2 - 26]) {
-    if (Math.abs(kx - midX) < 20) continue;
-    const ky = (fyTop + fyBot) / 2 + 2;
-    ell(ctx, kx, ky, 6.5, 6.5, c(PAL.oakDeep, style), ln(style, 0.9), 2.2);
-    ell(ctx, kx - 2, ky - 2, 1.8, 1.8, withAlpha('#ffffff', 0.4));
-  }
-  for (const kx of [midX - 13, midX + 13]) {
-    const ky = (fyTop + fyBot) / 2 + 2;
-    ell(ctx, kx, ky, 6.5, 6.5, c(PAL.oakDeep, style), ln(style, 0.9), 2.2);
-    ell(ctx, kx - 2, ky - 2, 1.8, 1.8, withAlpha('#ffffff', 0.4));
-  }
-
-  quad(
-    ctx,
-    [
-      [px(cam, x1 - 0.04, zF - 0.03), py(cam, topY, zF - 0.03)],
-      [px(cam, x2 + 0.04, zF - 0.03), py(cam, topY, zF - 0.03)],
-      [px(cam, x2 + 0.04, zB), py(cam, topY, zB)],
-      [px(cam, x1 - 0.04, zB), py(cam, topY, zB)],
-    ],
-    vgrad(ctx, py(cam, topY, zB), py(cam, topY, zF - 0.03), [
-      [0, c(PAL.oak, style)],
-      [1, c(PAL.oakLight, style)],
-    ]),
-    ln(style, 0.9),
-  );
-  rrect(
-    ctx,
-    px(cam, x1 - 0.04, zF - 0.03),
-    py(cam, topY, zF - 0.03),
-    px(cam, x2 + 0.04, zF - 0.03) - px(cam, x1 - 0.04, zF - 0.03),
-    6,
-    7,
-    c(PAL.oak, style),
-    ln(style, 0.9),
-    OUT_S,
-  );
-
-  const bz = 6.0;
-  const bx = 1.68;
-  for (const [i, col] of [[0, PAL.artB], [1, PAL.artC], [2, PAL.artA]] as const) {
-    const by = topY + 0.02 * (i + 1);
-    const off = 0.02 * (2 - i);
-    quad(
-      ctx,
-      [
-        [px(cam, bx + off, bz), py(cam, by, bz)],
-        [px(cam, bx + 0.32 + off, bz), py(cam, by, bz)],
-        [px(cam, bx + 0.32 + off, bz), py(cam, by - 0.026, bz)],
-        [px(cam, bx + off, bz), py(cam, by - 0.026, bz)],
-      ],
-      c(i === 0 ? PAL.paper : PAL.fabricShade, style),
-      ln(style, 0.75),
-      1.8,
-    );
-    quad(
-      ctx,
-      [
-        [px(cam, bx + off, bz), py(cam, by, bz)],
-        [px(cam, bx + 0.32 + off, bz), py(cam, by, bz)],
-        [px(cam, bx + 0.32 + off, bz + 0.16), py(cam, by, bz + 0.16)],
-        [px(cam, bx + off, bz + 0.16), py(cam, by, bz + 0.16)],
-      ],
-      c(col, style),
-      ln(style, 0.8),
-      2,
-    );
-  }
-
-  const pfx = px(cam, 2.13, bz);
-  const pfBase = py(cam, topY, bz);
-  const pfTop = py(cam, topY + 0.2, bz);
-  quad(
-    ctx,
-    [
-      [pfx - 13, pfTop + 6],
-      [pfx + 12, pfTop],
-      [pfx + 16, pfBase],
-      [pfx - 9, pfBase - 5],
-    ],
-    c(PAL.paper, style),
-    ln(style, 0.85),
-    2.4,
-  );
-  ctx.save();
-  ctx.translate(pfx + 1, (pfTop + pfBase) / 2);
-  ctx.rotate(0.08);
   ctx.beginPath();
-  ctx.moveTo(0, 3);
-  ctx.bezierCurveTo(-8, -4, -6, -9, -1, -5);
-  ctx.bezierCurveTo(4, -9, 7, -4, 0, 3);
-  ctx.fillStyle = c(PAL.pillow, style);
+  ctx.ellipse(tx, ty, rxT, ryT, 0, 0, Math.PI * 2);
+  paint(ctx, c(o.top, style), stroke, lw);
+}
+
+function leanCushion(
+  ctx: CanvasRenderingContext2D,
+  cam: Camera,
+  style: PhaseStyle,
+  x1: number,
+  x2: number,
+  yBot: number,
+  yTop: number,
+  zFrontBot: number,
+  zFrontTop: number,
+  zBack: number,
+  cols: FaceCols,
+  r = 12,
+): void {
+  const front: Pt[] = [
+    P(cam, x1, yBot, zFrontBot),
+    P(cam, x2, yBot, zFrontBot),
+    P(cam, x2, yTop, zFrontTop),
+    P(cam, x1, yTop, zFrontTop),
+  ];
+  const top: Pt[] = [
+    P(cam, x1, yTop, zFrontTop),
+    P(cam, x2, yTop, zFrontTop),
+    P(cam, x2, yTop, zBack),
+    P(cam, x1, yTop, zBack),
+  ];
+  const sx = visibleSideX({ x1, x2, y1: yBot, y2: yTop, z1: zFrontBot, z2: zBack });
+  const side: Pt[] = [
+    P(cam, sx, yBot, zFrontBot),
+    P(cam, sx, yTop, zFrontTop),
+    P(cam, sx, yTop, zBack),
+    P(cam, sx, yBot, zBack),
+  ];
+  const stroke = ln(style);
+  drawRounded(ctx, side, c(cols.side, style), stroke, OUT, r);
+  drawRounded(ctx, top, c(cols.top, style), stroke, OUT, r);
+  drawRounded(ctx, front, c(cols.front, style), stroke, OUT, r);
+}
+
+function knob(ctx: CanvasRenderingContext2D, cam: Camera, style: PhaseStyle, x: number, y: number, z: number, r = 6, hex = PAL.oakDeep): void {
+  const p = P(cam, x, y, z);
+  ctx.beginPath();
+  ctx.arc(p[0], p[1], r, 0, Math.PI * 2);
+  paint(ctx, c(hex, style), ln(style), OUT_S);
+  ctx.beginPath();
+  ctx.arc(p[0] - r * 0.3, p[1] - r * 0.3, r * 0.32, 0, Math.PI * 2);
+  ctx.fillStyle = c(PAL.oakLight, style, 0.7);
   ctx.fill();
-  ctx.restore();
+}
 
-  const sx = px(cam, 2.42, bz);
-  const sBase = py(cam, topY, bz);
-  const sTop = py(cam, topY + 0.34, bz);
+function leaf(ctx: CanvasRenderingContext2D, style: PhaseStyle, sx: number, sy: number, len: number, ang: number, hex: string): void {
+  ctx.save();
+  ctx.translate(sx, sy);
+  ctx.rotate(ang);
   ctx.beginPath();
-  ctx.moveTo(sx - 8, sTop);
-  ctx.bezierCurveTo(sx - 22, sTop + 24, sx - 15, sBase, sx - 10, sBase);
-  ctx.lineTo(sx + 10, sBase);
-  ctx.bezierCurveTo(sx + 15, sBase, sx + 22, sTop + 24, sx + 8, sTop);
+  ctx.moveTo(0, 0);
+  ctx.quadraticCurveTo(len * 0.45, -len * 0.42, len, 0);
+  ctx.quadraticCurveTo(len * 0.45, len * 0.42, 0, 0);
   ctx.closePath();
-  ctx.fillStyle = hgrad(ctx, sx - 16, sx + 16, [
-    [0, c(PAL.ceramic, style)],
-    [0.5, c(PAL.ceramicShade, style)],
-    [1, c(PAL.ceramicShade, style)],
-  ]);
+  paint(ctx, c(hex, style), ln(style, 0.85), OUT_S);
+  ctx.beginPath();
+  ctx.moveTo(len * 0.1, 0);
+  ctx.lineTo(len * 0.86, 0);
+  ctx.strokeStyle = c(PAL.sageShade, style, 0.55);
+  ctx.lineWidth = 2;
+  ctx.lineCap = 'round';
+  ctx.stroke();
+  ctx.restore();
+}
+
+function floorQuad(cam: Camera, x1: number, x2: number, z1: number, z2: number): Pt[] {
+  return [P(cam, x1, 0, z1), P(cam, x2, 0, z1), P(cam, x2, 0, z2), P(cam, x1, 0, z2)];
+}
+
+function drawSalaRug(ctx: CanvasRenderingContext2D, cam: Camera, style: PhaseStyle): void {
+  const x1 = -3.08;
+  const x2 = -0.36;
+  const zF = 3.05;
+  const zB = 5.85;
+  const stroke = ln(style, 0.85);
+  drawPoly(ctx, floorQuad(cam, x1, x2, zF, zB), c(PAL.rug, style), stroke, OUT);
+  drawPoly(ctx, floorQuad(cam, x1 + 0.15, x2 - 0.15, zF + 0.15, zB - 0.02), c(PAL.rugFar, style), ln(style, 0.3), 2.2);
+  ctx.beginPath();
+  const band = floorQuad(cam, x1 + 0.3, x2 - 0.3, zF + 0.3, zB - 0.18);
+  polyPath(ctx, band);
+  ctx.strokeStyle = c(PAL.rugEdge, style, 0.85);
+  ctx.lineWidth = 4;
+  ctx.stroke();
+  const fringe = c(PAL.rugEdge, style, 0.9);
+  for (let x = x1 + 0.06; x < x2 - 0.02; x += 0.085) {
+    line(ctx, P(cam, x, 0, zF), P(cam, x - 0.01, 0, zF - 0.12), fringe, 2.4);
+  }
+  for (let z = zF + 0.08; z < zB - 0.05; z += 0.1) {
+    line(ctx, P(cam, x1, 0, z), P(cam, x1 - 0.12, 0, z + 0.005), fringe, 2.4);
+    line(ctx, P(cam, x2, 0, z), P(cam, x2 + 0.12, 0, z + 0.005), fringe, 2.4);
+  }
+}
+
+function drawSalaSofa(ctx: CanvasRenderingContext2D, cam: Camera, style: PhaseStyle): void {
+  const xL = -3.0;
+  const xR = -0.98;
+  const armW = 0.24;
+  const inL = xL + armW;
+  const inR = xR - armW;
+  const zF = 5.16;
+  const zB = 6.0;
+  floorShadow(ctx, cam, style, (xL + xR) / 2, 5.5, 1.15, 0.62, 0.17);
+  for (const lx of [xL + 0.12, xR - 0.12]) {
+    box3(ctx, cam, style, { x1: lx - 0.035, x2: lx + 0.035, y1: 0, y2: 0.14, z1: zF + 0.12, z2: zF + 0.18 }, { front: PAL.oakDark, top: PAL.oakDark, side: PAL.oakDeep }, 0, OUT_S);
+  }
+  box3(ctx, cam, style, { x1: xL, x2: xR, y1: 0.12, y2: 0.98, z1: 5.86, z2: 6.02 }, { front: PAL.fabricShade, top: PAL.fabric, side: PAL.fabricShade }, 10);
+  box3(ctx, cam, style, { x1: xL, x2: xR, y1: 0.14, y2: 0.46, z1: 5.18, z2: 5.86 }, { front: PAL.fabric, top: PAL.fabricShade, side: PAL.fabricShade }, 6);
+  const mx = (inL + inR) / 2;
+  const seats: Array<[number, number]> = [
+    [inL, mx],
+    [mx, inR],
+  ];
+  for (const [a, b] of seats) {
+    box3(ctx, cam, style, { x1: a + 0.005, x2: b - 0.005, y1: 0.46, y2: 0.6, z1: 5.2, z2: 5.84 }, { front: PAL.fabric, top: PAL.fabricLight, side: PAL.fabricShade }, 8);
+  }
+  for (const [a, b] of seats) {
+    leanCushion(ctx, cam, style, a + 0.02, b - 0.02, 0.54, 1.0, 5.66, 5.84, 6.0, { front: PAL.fabric, top: PAL.fabricLight, side: PAL.fabricShade }, 14);
+  }
+  for (const [a, b] of seats) {
+    const p = P(cam, a + 0.1, 0.9, 5.83);
+    const q = P(cam, b - 0.1, 0.9, 5.83);
+    line(ctx, p, q, c(PAL.fabricLight, style, 0.75), 3);
+  }
+  box3(ctx, cam, style, { x1: xL, x2: inL, y1: 0.12, y2: 0.63, z1: zF, z2: zB }, { front: PAL.fabric, top: PAL.fabricLight, side: PAL.fabricShade }, 18);
+  box3(ctx, cam, style, { x1: inR, x2: xR, y1: 0.12, y2: 0.63, z1: zF, z2: zB }, { front: PAL.fabric, top: PAL.fabricLight, side: PAL.fabricShade }, 18);
+  const [seamLa, seamLb] = [P(cam, xL + 0.06, 0.56, zF), P(cam, inL - 0.06, 0.56, zF)] as const;
+  const [seamRa, seamRb] = [P(cam, inR + 0.06, 0.56, zF), P(cam, xR - 0.06, 0.56, zF)] as const;
+  line(ctx, seamLa, seamLb, c(PAL.fabricShade, style, 0.8), 2.4);
+  line(ctx, seamRa, seamRb, c(PAL.fabricShade, style, 0.8), 2.4);
+  const pL: Pt[] = [
+    P(cam, -2.64, 0.62, 5.52),
+    P(cam, -2.16, 0.62, 5.52),
+    P(cam, -2.2, 0.96, 5.72),
+    P(cam, -2.6, 0.96, 5.72),
+  ];
+  drawBlob(ctx, pL, c(PAL.pillow, style), ln(style), OUT);
+  const pLh = P(cam, -2.5, 0.86, 5.62);
+  ctx.beginPath();
+  ctx.arc(pLh[0], pLh[1], 12, Math.PI * 1.05, Math.PI * 1.45);
+  ctx.strokeStyle = c(PAL.pillowLight, style, 0.85);
+  ctx.lineWidth = 3;
+  ctx.lineCap = 'round';
+  ctx.stroke();
+  const pR: Pt[] = [
+    P(cam, -1.76, 0.62, 5.52),
+    P(cam, -1.3, 0.62, 5.52),
+    P(cam, -1.34, 0.96, 5.72),
+    P(cam, -1.72, 0.96, 5.72),
+  ];
+  drawBlob(ctx, pR, c(PAL.sage, style), ln(style), OUT);
+  const pRh = P(cam, -1.62, 0.86, 5.62);
+  ctx.beginPath();
+  ctx.arc(pRh[0], pRh[1], 12, Math.PI * 1.05, Math.PI * 1.45);
+  ctx.strokeStyle = c(PAL.sageLight, style, 0.85);
+  ctx.lineWidth = 3;
+  ctx.lineCap = 'round';
+  ctx.stroke();
+  box3(ctx, cam, style, { x1: -1.72, x2: -1.26, y1: 0.6, y2: 0.65, z1: 5.22, z2: 5.5 }, { front: PAL.throw, top: PAL.throwLight, side: PAL.throwShade }, 10, OUT_S);
+  box3(ctx, cam, style, { x1: -1.7, x2: -1.3, y1: 0.65, y2: 0.69, z1: 5.25, z2: 5.46 }, { front: PAL.knit, top: PAL.knitLight, side: PAL.knitShade }, 10, OUT_S);
+  line(ctx, P(cam, -1.68, 0.675, 5.25), P(cam, -1.32, 0.675, 5.25), c(PAL.knitShade, style, 0.8), 2.4);
+  const fringeY: number[] = [0.6, 0.56, 0.6, 0.55, 0.6, 0.57];
+  for (let i = 0; i < fringeY.length; i++) {
+    const fx = -1.72 + ((0.46 * i) / (fringeY.length - 1));
+    line(ctx, P(cam, fx, 0.615, 5.22), P(cam, fx, fringeY[i]!, 5.19), c(PAL.throwShade, style, 0.85), 2.4);
+  }
+}
+
+function drawSalaCoffeeTable(ctx: CanvasRenderingContext2D, cam: Camera, style: PhaseStyle): void {
+  const cx = -2.12;
+  const cz = 3.95;
+  const r = 0.6;
+  const topY = 0.37;
+  floorShadow(ctx, cam, style, cx, cz, r * 1.25, r * 1.05, 0.15);
+  const legs: Array<[number, number]> = [
+    [cx - 0.38, cz + 0.3],
+    [cx + 0.38, cz + 0.3],
+    [cx - 0.36, cz - 0.32],
+    [cx + 0.36, cz - 0.32],
+  ];
+  for (const [lx, lz] of legs) {
+    const pts: Pt[] = [
+      P(cam, lx - 0.035, topY - 0.06, lz),
+      P(cam, lx + 0.035, topY - 0.06, lz),
+      P(cam, lx + 0.022, 0.015, lz),
+      P(cam, lx - 0.022, 0.015, lz),
+    ];
+    drawPoly(ctx, pts, c(PAL.oakDark, style), ln(style), OUT_S);
+    const hi: Pt[] = [
+      P(cam, lx - 0.02, topY - 0.08, lz),
+      P(cam, lx - 0.006, topY - 0.08, lz),
+      P(cam, lx - 0.004, 0.05, lz),
+      P(cam, lx - 0.012, 0.05, lz),
+    ];
+    drawPoly(ctx, hi, c(PAL.oak, style, 0.8), undefined);
+  }
+  cyl(ctx, cam, style, { x: cx, z: cz, rTop: r, rBot: r, yTop: topY, yBot: topY - 0.06, top: PAL.oakLight, side: PAL.oak });
+  const paperTop = 0.415;
+  box3(ctx, cam, style, { x1: -2.4, x2: -2.1, y1: topY, y2: topY + 0.04, z1: 3.9, z2: 4.08 }, { front: PAL.sageShade, top: PAL.paper, side: PAL.sage }, 3, OUT_S);
+  box3(ctx, cam, style, { x1: -2.37, x2: -2.12, y1: paperTop, y2: paperTop + 0.032, z1: 3.93, z2: 4.06 }, { front: PAL.pillowShade, top: PAL.paper, side: PAL.pillow }, 3, OUT_S);
+  line(ctx, P(cam, -2.4, topY + 0.02, 3.9), P(cam, -2.1, topY + 0.02, 3.9), ln(style, 0.5), 2);
+  const mugX = -1.78;
+  const mugZ = 3.74;
+  const mugR = 0.055;
+  const mugH = 0.095;
+  const mugBase = topY;
+  const mugTx = projectX(cam, mugX, mugZ);
+  const mugTy = projectY(cam, mugBase + mugH, mugZ);
+  const mugRx = (cam.focal * mugR) / mugZ;
+  const mugRy = Math.max(1, (mugRx * (cam.eyeY - (mugBase + mugH))) / mugZ);
+  const handleA: Pt = [mugTx + mugRx - 1, mugTy + mugRy + 2];
+  const handleB: Pt = [mugTx + mugRx - 1, mugTy + mugRy + mugRy * 1.5 + 8];
+  curvePath(ctx, handleA, [handleA[0] + 16, (handleA[1] + handleB[1]) / 2], handleB);
+  ctx.strokeStyle = ln(style);
+  ctx.lineWidth = 9;
+  ctx.stroke();
+  curvePath(ctx, handleA, [handleA[0] + 16, (handleA[1] + handleB[1]) / 2], handleB);
+  ctx.strokeStyle = c(PAL.pillow, style);
+  ctx.lineWidth = 4.5;
+  ctx.stroke();
+  cyl(ctx, cam, style, { x: mugX, z: mugZ, rTop: mugR, rBot: mugR * 0.92, yTop: mugBase + mugH, yBot: mugBase, top: PAL.pillowLight, side: PAL.pillow, lw: OUT_S });
+  const coffee: Pt = P(cam, mugX, mugBase + mugH + 0.001, mugZ);
+  ctx.beginPath();
+  ctx.ellipse(coffee[0], coffee[1], mugRx * 0.7, mugRy * 0.7, 0, 0, Math.PI * 2);
+  ctx.fillStyle = c(PAL.oakDeep, style);
   ctx.fill();
-  strokeNow(ctx, ln(style, 0.9), OUT_S);
-  ell(ctx, sx, sTop, 8, 2.6, c(PAL.ceramic, style), ln(style, 0.9), 2);
-  for (const [dx, tip, bend] of [[-16, -46, -8], [4, -64, 6], [20, -40, 12]] as const) {
-    ctx.strokeStyle = ln(style, 0.7);
-    ctx.lineWidth = 4.8;
-    ctx.lineCap = 'round';
+  drawTableSprig(ctx, cam, style, -2.28, 4.02);
+}
+
+function drawTableSprig(ctx: CanvasRenderingContext2D, cam: Camera, style: PhaseStyle, x: number, z: number): void {
+  const yB = 0.37;
+  const vh = 0.13;
+  cyl(ctx, cam, style, { x, z, rTop: 0.038, rBot: 0.055, yTop: yB + vh, yBot: yB, top: PAL.ceramic, side: PAL.ceramicShade, lw: OUT_S });
+  const base = P(cam, x, yB + vh, z);
+  const tips: Array<[number, number, number]> = [
+    [-0.16, 96, 36],
+    [0.02, 120, 42],
+    [0.17, 78, 34],
+  ];
+  for (const [dx, dy, len] of tips) {
+    const tip: Pt = [base[0] + dx, base[1] - dy];
+    stemCurve(ctx, style, base, [base[0] + dx * 0.35, base[1] - dy * 0.55], tip, 2.2, PAL.stem);
+    const ang = Math.atan2(tip[1] - (base[1] - dy * 0.55), tip[0] - (base[0] + dx * 0.35));
+    const spread = 0.8;
+    leaf(ctx, style, tip[0], tip[1], len, ang - spread, PAL.leafA);
+    leaf(ctx, style, tip[0], tip[1], len * 0.92, ang + spread, PAL.leafC);
+  }
+}
+
+function drawSalaPouf(ctx: CanvasRenderingContext2D, cam: Camera, style: PhaseStyle): void {
+  const x = -1.05;
+  const z = 3.42;
+  const r = 0.27;
+  const h = 0.34;
+  floorShadow(ctx, cam, style, x, z, r * 1.25, r * 1.15, 0.16);
+  const tx = projectX(cam, x, z);
+  const ty = projectY(cam, h, z);
+  const by = projectY(cam, 0.015, z);
+  const rx = (cam.focal * r) / z;
+  const ry = Math.max(1, (rx * (cam.eyeY - h)) / z);
+  const rxB = rx * 0.94;
+  const ryB = Math.max(1, (rxB * cam.eyeY) / z);
+  const stroke = ln(style);
+  ctx.beginPath();
+  ctx.moveTo(tx - rx, ty);
+  ctx.lineTo(tx - rxB, by);
+  ctx.ellipse(tx, by, rxB, ryB, 0, Math.PI, 0, true);
+  ctx.lineTo(tx + rx, ty);
+  ctx.ellipse(tx, ty, rx, ry, 0, 0, Math.PI, false);
+  ctx.closePath();
+  ctx.fillStyle = c(PAL.knit, style);
+  ctx.fill();
+  const shade = ctx.createLinearGradient(tx - rx, 0, tx + rx, 0);
+  shade.addColorStop(0, c(PAL.shadow, style, 0.2));
+  shade.addColorStop(0.34, c(PAL.shadow, style, 0));
+  shade.addColorStop(0.68, c(PAL.paper, style, 0.18));
+  shade.addColorStop(1, c(PAL.shadow, style, 0.14));
+  ctx.fillStyle = shade;
+  ctx.fill();
+  ctx.strokeStyle = stroke;
+  ctx.lineWidth = OUT;
+  ctx.lineJoin = 'round';
+  ctx.stroke();
+  for (let i = -3; i <= 3; i++) {
+    const fx = i / 4;
+    const x0 = tx + fx * rx * 0.92;
+    const x1 = tx + fx * rxB * 0.92;
+    const y0 = ty + ry * Math.sqrt(Math.max(0, 1 - fx * fx));
+    const y1 = by + ryB * Math.sqrt(Math.max(0, 1 - fx * fx));
     ctx.beginPath();
-    ctx.moveTo(sx, sTop);
-    ctx.quadraticCurveTo(sx + bend, sTop - 20, sx + dx, sTop + tip + 8);
+    ctx.moveTo(x0, y0);
+    ctx.quadraticCurveTo((x0 + x1) / 2 + fx * 6, (y0 + y1) / 2, x1, y1);
+    ctx.strokeStyle = i % 2 === 0 ? c(PAL.knitShade, style, 0.75) : c(PAL.knitLight, style, 0.8);
+    ctx.lineWidth = 2.6;
     ctx.stroke();
-    ctx.strokeStyle = c(PAL.stem, style);
+  }
+  ctx.beginPath();
+  ctx.ellipse(tx, ty, rx, ry, 0, 0, Math.PI * 2);
+  paint(ctx, c(PAL.knitLight, style), stroke, OUT);
+  ctx.beginPath();
+  ctx.ellipse(tx, ty, rx * 0.62, ry * 0.62, 0, 0, Math.PI * 2);
+  ctx.strokeStyle = c(PAL.knitShade, style, 0.7);
+  ctx.lineWidth = 2.4;
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.ellipse(tx, ty, rx * 0.12, ry * 0.24, 0, 0, Math.PI * 2);
+  paint(ctx, c(PAL.knitShade, style), stroke, OUT_S);
+  for (let i = 0; i < 5; i++) {
+    const a = Math.PI * 0.15 + (i / 4) * Math.PI * 0.7;
+    const px0 = tx + Math.cos(a) * rx * 0.72;
+    const py0 = ty + Math.sin(a) * ry * 0.72;
+    ctx.beginPath();
+    ctx.moveTo(px0, py0);
+    ctx.lineTo(tx + Math.cos(a) * rx * 0.94, ty + Math.sin(a) * ry * 0.94);
+    ctx.strokeStyle = c(PAL.knitShade, style, 0.45);
     ctx.lineWidth = 2;
     ctx.stroke();
-    ctx.save();
-    ctx.translate(sx + dx, sTop + tip);
-    ctx.rotate(dx * 0.025);
-    for (const [k, col] of [[0, PAL.pampas], [1, PAL.pillow], [2, PAL.fabricShade]] as const) {
-      ctx.save();
-      ctx.translate((k - 1) * 8, k * 4);
-      ctx.rotate((k - 1) * 0.3);
-      smooth(ctx, [[0, -20], [8, 0], [0, 16], [-8, 0]], c(col, style), ln(style, 0.65), 1.6);
-      ctx.restore();
-    }
-    ctx.restore();
   }
 }
 
-function drawArt(ctx: CanvasRenderingContext2D, spec: ShellSpec, style: PhaseStyle): void {
-  const cam = spec.camera;
-  const z = spec.depth;
-  const wx1 = 1.64;
-  const wx2 = 2.64;
-  const wy1 = 1.3;
-  const wy2 = 2.34;
-  const x1 = px(cam, wx1, z);
-  const x2 = px(cam, wx2, z);
-  const y1 = py(cam, wy2, z);
-  const y2 = py(cam, wy1, z);
-  const w = x2 - x1;
-  const h = y2 - y1;
-
-  softShadow(ctx, style, 0.18, 8, () => {
-    ctx.rect(x1 + 6, y1 + 8, w, h);
-  });
-  rrect(
-    ctx,
-    x1,
-    y1,
-    w,
-    h,
-    5,
-    hgrad(ctx, x1, x2, [
-      [0, c(PAL.oakLight, style)],
-      [0.5, c(PAL.oak, style)],
-      [1, c(PAL.oakDark, style)],
-    ]),
-    ln(style, 0.9),
-  );
-  const m = 6;
-  rrect(ctx, x1 + m, y1 + m, w - m * 2, h - m * 2, 3, c(PAL.paper, style), ln(style, 0.55), 2);
-  const mat = 16;
-  const ax = x1 + m + mat;
-  const ay = y1 + m + mat;
-  const aw = w - (m + mat) * 2;
-  const ah = h - (m + mat) * 2;
-
-  ctx.save();
+function drawSalaSideboard(ctx: CanvasRenderingContext2D, cam: Camera, style: PhaseStyle): void {
+  const x1 = 1.35;
+  const x2 = 2.65;
+  const zF = 5.8;
+  const zB = 6.15;
+  const bodyTop = 0.62;
+  floorShadow(ctx, cam, style, (x1 + x2) / 2, 5.96, 0.82, 0.28, 0.16);
+  const legPos: Array<[number, number]> = [
+    [x1 + 0.08, zB - 0.06],
+    [x2 - 0.08, zB - 0.06],
+    [x1 + 0.08, zF + 0.07],
+    [x2 - 0.08, zF + 0.07],
+  ];
+  for (const [lx, lz] of legPos) {
+    drawPoly(
+      ctx,
+      [P(cam, lx - 0.04, 0.16, lz), P(cam, lx + 0.04, 0.16, lz), P(cam, lx + 0.028, 0, lz), P(cam, lx - 0.028, 0, lz)],
+      c(PAL.oakDeep, style),
+      ln(style),
+      OUT_S,
+    );
+  }
+  box3(ctx, cam, style, { x1, x2, y1: 0.16, y2: bodyTop, z1: zF, z2: zB }, { front: PAL.oak, top: PAL.oakLight, side: PAL.oakDark }, 8);
+  const drawFrontRect = (fx1: number, fx2: number, fy1: number, fy2: number, fill?: string): Pt[] => {
+    const pts = [P(cam, fx1, fy1, zF), P(cam, fx2, fy1, zF), P(cam, fx2, fy2, zF), P(cam, fx1, fy2, zF)];
+    if (fill) drawRounded(ctx, pts, c(fill, style), ln(style, 0.4), 2, 6);
+    return pts;
+  };
+  drawFrontRect(x1 + 0.06, x2 - 0.06, 0.21, 0.46);
+  drawFrontRect(x1 + 0.06, x2 - 0.06, 0.49, bodyTop - 0.05);
+  const midX = (x1 + x2) / 2;
+  line(ctx, P(cam, x1 + 0.05, 0.475, zF), P(cam, x2 - 0.05, 0.475, zF), ln(style, 0.5), OUT_S);
+  line(ctx, P(cam, midX, 0.21, zF), P(cam, midX, 0.46, zF), ln(style, 0.55), OUT_S);
+  for (let i = 1; i < 12; i++) {
+    const sx = x1 + 0.06 + ((x2 - x1 - 0.12) * i) / 12;
+    if (Math.abs(sx - midX) < 0.03) continue;
+    line(ctx, P(cam, sx, 0.215, zF), P(cam, sx, 0.455, zF), c(PAL.oakDark, style, 0.45), 2);
+  }
+  knob(ctx, cam, style, midX - 0.14, 0.335, zF, 6);
+  knob(ctx, cam, style, midX + 0.14, 0.335, zF, 6);
+  knob(ctx, cam, style, midX - 0.14, 0.54, zF, 5.5);
+  knob(ctx, cam, style, midX + 0.14, 0.54, zF, 5.5);
+  box3(ctx, cam, style, { x1: x1 - 0.04, x2: x2 + 0.04, y1: bodyTop, y2: bodyTop + 0.05, z1: zF - 0.03, z2: zB + 0.03 }, { front: PAL.oakDark, top: PAL.oakLight, side: PAL.oakDark }, 8);
+  const topY = bodyTop + 0.05;
+  box3(ctx, cam, style, { x1: 1.48, x2: 1.78, y1: topY, y2: topY + 0.04, z1: 5.86, z2: 6.06 }, { front: PAL.sageShade, top: PAL.paper, side: PAL.sage }, 3, OUT_S);
+  box3(ctx, cam, style, { x1: 1.52, x2: 1.75, y1: topY + 0.04, y2: topY + 0.072, z1: 5.89, z2: 6.04 }, { front: PAL.pillowShade, top: PAL.paper, side: PAL.pillow }, 3, OUT_S);
+  const frame: Pt[] = [
+    P(cam, 2.02, topY, 5.97),
+    P(cam, 2.24, topY, 5.97),
+    P(cam, 2.24, topY + 0.22, 6.06),
+    P(cam, 2.02, topY + 0.22, 6.06),
+  ];
+  drawRounded(ctx, frame, c(PAL.oakDark, style), ln(style), OUT, 4);
+  const inner: Pt[] = [
+    P(cam, 2.05, topY + 0.03, 5.975),
+    P(cam, 2.21, topY + 0.03, 5.975),
+    P(cam, 2.21, topY + 0.19, 6.05),
+    P(cam, 2.05, topY + 0.19, 6.05),
+  ];
+  drawRounded(ctx, inner, c(PAL.paper, style), ln(style, 0.35), 2, 3);
+  const hp = P(cam, 2.13, topY + 0.115, 6.0);
   ctx.beginPath();
-  ctx.rect(ax, ay, aw, ah);
-  ctx.clip();
-  ctx.fillStyle = c(PAL.artBg, style);
-  ctx.fillRect(ax, ay, aw, ah);
-
-  ctx.beginPath();
-  ctx.moveTo(ax + aw * 0.18, ay + ah);
-  ctx.lineTo(ax + aw * 0.18, ay + ah * 0.46);
-  ctx.arc(ax + aw * 0.42, ay + ah * 0.46, aw * 0.24, Math.PI, 0);
-  ctx.lineTo(ax + aw * 0.66, ay + ah);
+  ctx.arc(hp[0] - 5, hp[1] - 2, 5, 0, Math.PI * 2);
+  ctx.arc(hp[0] + 5, hp[1] - 2, 5, 0, Math.PI * 2);
+  ctx.moveTo(hp[0] - 9.5, hp[1] + 1);
+  ctx.lineTo(hp[0], hp[1] + 10);
+  ctx.lineTo(hp[0] + 9.5, hp[1] + 1);
   ctx.closePath();
-  ctx.fillStyle = c(PAL.artA, style);
+  ctx.fillStyle = c(PAL.pillowShade, style, 0.9);
   ctx.fill();
-  strokeNow(ctx, ln(style, 0.75), 2);
-
-  ell(ctx, ax + aw * 0.7, ay + ah * 0.25, aw * 0.13, aw * 0.13, c(PAL.artC, style), ln(style, 0.75), 2);
-
-  ctx.beginPath();
-  ctx.moveTo(ax + aw * 0.4, ay + ah);
-  ctx.quadraticCurveTo(ax + aw * 0.68, ay + ah * 0.54, ax + aw, ay + ah * 0.6);
-  ctx.lineTo(ax + aw, ay + ah);
-  ctx.closePath();
-  ctx.fillStyle = c(PAL.artD, style);
-  ctx.fill();
-  strokeNow(ctx, ln(style, 0.75), 2);
-
-  ctx.fillStyle = c(PAL.artB, style, 0.8);
-  ctx.fillRect(ax + aw * 0.1, ay + ah * 0.86, aw * 0.24, ah * 0.025);
-  ctx.fillStyle = c(PAL.shadow, style, 0.06);
-  ctx.fillRect(ax, ay, aw, ah * 0.1);
-  ctx.restore();
-
-  ctx.strokeStyle = ln(style, 0.6);
-  ctx.lineWidth = 1.8;
-  ctx.strokeRect(ax, ay, aw, ah);
+  drawSideboardVase(ctx, cam, style, 2.44, 5.98, topY);
 }
 
-function drawPlant(ctx: CanvasRenderingContext2D, spec: ShellSpec, style: PhaseStyle): void {
-  const cam = spec.camera;
+function drawSideboardVase(ctx: CanvasRenderingContext2D, cam: Camera, style: PhaseStyle, x: number, z: number, y: number): void {
+  const vh = 0.19;
+  cyl(ctx, cam, style, { x, z, rTop: 0.045, rBot: 0.065, yTop: y + vh, yBot: y, top: PAL.ceramic, side: PAL.ceramicShade, lw: OUT_S });
+  const base = P(cam, x, y + vh, z);
+  const stems: Array<[number, number, number]> = [
+    [-26, 44, 0],
+    [2, 58, 1],
+    [28, 40, 2],
+  ];
+  for (const [dx, dy, seed] of stems) {
+    const tip: Pt = [base[0] + dx, base[1] - dy];
+    const ctrl: Pt = [base[0] + dx * 0.3 + (seed - 1) * 6, base[1] - dy * 0.55];
+    stemCurve(ctx, style, base, ctrl, tip, 2.2, PAL.stem);
+    const ang = Math.atan2(tip[1] - ctrl[1], tip[0] - ctrl[0]);
+    const len = 22 + seed * 2;
+    leaf(ctx, style, tip[0], tip[1], len, ang, seed % 2 === 0 ? PAL.leafA : PAL.leafC);
+    leaf(ctx, style, tip[0] + 2, tip[1] + 2, len * 0.85, ang + 1.4, PAL.leafB);
+    leaf(ctx, style, ctrl[0], ctrl[1], len * 0.9, ang - 1.3, seed === 1 ? PAL.leafA : PAL.leafC);
+  }
+}
+
+function drawSalaArt(ctx: CanvasRenderingContext2D, cam: Camera, style: PhaseStyle, wallZ: number): void {
+  const z = wallZ - 0.01;
+  const fx1 = 1.5;
+  const fx2 = 2.52;
+  const fy1 = 1.24;
+  const fy2 = 2.26;
+  const rect = (x1: number, x2: number, y1: number, y2: number): Pt[] => [
+    P(cam, x1, y1, z),
+    P(cam, x2, y1, z),
+    P(cam, x2, y2, z),
+    P(cam, x1, y2, z),
+  ];
+  const shadow = rect(fx1 + 0.02, fx2 + 0.035, fy1 - 0.045, fy2 - 0.015);
+  drawPoly(ctx, shadow, c(PAL.shadow, style, 0.16), undefined);
+  drawPoly(ctx, rect(fx1, fx2, fy1, fy2), c(PAL.oakDark, style), ln(style), OUT);
+  drawPoly(ctx, rect(fx1 + 0.04, fx2 - 0.04, fy1 + 0.04, fy2 - 0.04), c(PAL.oak, style), ln(style, 0.55), OUT_S);
+  const matPad = 0.13;
+  const ax1 = fx1 + matPad;
+  const ax2 = fx2 - matPad;
+  const ay1 = fy1 + matPad;
+  const ay2 = fy2 - matPad;
+  const artBg = rect(ax1, ax2, ay1, ay2);
+  drawPoly(ctx, artBg, c(PAL.artBg, style), undefined);
+  ctx.save();
+  ctx.beginPath();
+  polyPath(ctx, artBg);
+  ctx.clip();
+  const zr = (x: number, y: number): Pt => P(cam, x, y, z);
+  const archX1 = ax1 + 0.09;
+  const archX2 = ax1 + 0.42;
+  const archTop = ay2 - 0.14;
+  const aBL = zr(archX1, ay1 - 0.02);
+  const aTR = zr(archX2, archTop);
+  const archW = aTR[0] - aBL[0];
+  const archH = aBL[1] - aTR[1];
+  const archTopR = archTop + 0.34;
+  const aTL = zr(archX1, archTopR);
+  ctx.beginPath();
+  ctx.moveTo(aBL[0], aBL[1]);
+  ctx.lineTo(aTL[0], aTL[1]);
+  ctx.quadraticCurveTo(aTL[0], aTR[1] - archH * 0.08, aTL[0] + archW / 2, aTR[1]);
+  ctx.quadraticCurveTo(aTR[0], aTR[1] - archH * 0.08, aTR[0], aTR[1] + (aTL[1] - aTR[1]));
+  ctx.lineTo(aTR[0], aBL[1]);
+  ctx.closePath();
+  paint(ctx, c(PAL.artA, style), ln(style, 0.55), OUT_S);
+  const hillC = zr((ax1 + ax2) / 2 + 0.08, ay1 - 0.04);
+  const hillR = (cam.focal * 0.26) / z;
+  ctx.beginPath();
+  ctx.arc(hillC[0], hillC[1], hillR, 0, Math.PI * 2);
+  paint(ctx, c(PAL.artD, style), ln(style, 0.55), OUT_S);
+  const sunC = zr(ax2 - 0.22, ay2 - 0.26);
+  const sunR = (cam.focal * 0.105) / z;
+  ctx.beginPath();
+  ctx.arc(sunC[0], sunC[1], sunR, 0, Math.PI * 2);
+  paint(ctx, c(PAL.artB, style), ln(style, 0.55), OUT_S);
+  const lineY = zr(ax1 + 0.02, ay1 + 0.2);
+  const lineY2 = zr(ax2 - 0.02, ay1 + 0.2);
+  ctx.beginPath();
+  ctx.moveTo(lineY[0], lineY[1]);
+  ctx.lineTo(lineY2[0], lineY2[1]);
+  ctx.strokeStyle = c(PAL.artB, style, 0.85);
+  ctx.lineWidth = 4;
+  ctx.stroke();
+  const dotC = zr(ax2 - 0.14, ay2 - 0.5);
+  ctx.beginPath();
+  ctx.arc(dotC[0], dotC[1], 6, 0, Math.PI * 2);
+  ctx.fillStyle = c(PAL.artC, style);
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawSalaPlant(ctx: CanvasRenderingContext2D, cam: Camera, style: PhaseStyle): void {
   const x = 2.92;
   const z = 5.5;
-  const cx = px(cam, x, z);
-  const floorY = py(cam, 0, z);
+  floorShadow(ctx, cam, style, x, z, 0.4, 0.32, 0.17);
   const potH = 0.44;
-  const potTop = py(cam, potH, z);
-  const rxTop = (cam.focal * 0.2) / z;
-  const rxBot = rxTop * 0.78;
-
-  softShadow(ctx, style, 0.22, 8, () => {
-    ctx.ellipse(cx + 4, floorY + 2, rxTop * 1.5, rxTop * 0.3, 0, 0, Math.PI * 2);
-  });
+  cyl(ctx, cam, style, { x, z, rTop: 0.21, rBot: 0.165, yTop: potH, yBot: 0, top: PAL.ceramicShade, side: PAL.ceramic });
+  const top = P(cam, x, potH + 0.002, z);
+  const rxSoil = (cam.focal * 0.165) / z;
+  const rySoil = Math.max(1, (rxSoil * (cam.eyeY - potH)) / z);
   ctx.beginPath();
-  ctx.moveTo(cx - rxTop, potTop);
-  ctx.bezierCurveTo(cx - rxTop * 1.12, (potTop + floorY) / 2, cx - rxBot * 1.1, floorY - 6, cx - rxBot, floorY);
-  ctx.quadraticCurveTo(cx, floorY + rxBot * 0.4, cx + rxBot, floorY);
-  ctx.bezierCurveTo(cx + rxBot * 1.1, floorY - 6, cx + rxTop * 1.12, (potTop + floorY) / 2, cx + rxTop, potTop);
-  ctx.closePath();
-  ctx.fillStyle = hgrad(ctx, cx - rxTop, cx + rxTop, [
-    [0, c(PAL.ceramic, style)],
-    [0.45, c(PAL.ceramic, style)],
-    [1, c(PAL.ceramicShade, style)],
-  ]);
-  ctx.fill();
-  strokeNow(ctx, ln(style, 0.9), OUT);
-  ell(ctx, cx, potTop, rxTop, rxTop * 0.18, c(PAL.ceramic, style), ln(style, 0.9), 2.6);
-  ell(ctx, cx, potTop + 1, rxTop * 0.84, rxTop * 0.14, c(PAL.soil, style), ln(style, 0.6), 1.8);
-
-  const topX = cx - 4;
-  const topY = py(cam, 1.55, z);
-  const branches: Array<[number, number, number, number]> = [
-    [cx + 4, potTop - 42, cx + 54, potTop - 98],
-    [cx - 6, potTop - 78, cx - 56, potTop - 134],
-    [cx - 2, potTop - 126, cx + 42, potTop - 178],
-    [cx - 5, potTop - 170, cx - 36, potTop - 214],
+  ctx.ellipse(top[0], top[1], rxSoil, rySoil, 0, 0, Math.PI * 2);
+  paint(ctx, c(PAL.soil, style), ln(style, 0.6), OUT_S);
+  const rimA: Pt = [top[0] - rxSoil * 1.12, top[1] - 2];
+  const rimB: Pt = [top[0] + rxSoil * 1.12, top[1] - 2];
+  line(ctx, rimA, rimB, c(PAL.ceramicShade, style, 0.8), 3);
+  const base = P(cam, x, potH, z);
+  const trunkTop: Pt = [base[0] - 16, base[1] - 105];
+  stemCurve(ctx, style, base, [base[0] - 6, base[1] - 55], trunkTop, 7, PAL.stem);
+  const branches: Array<{ tip: Pt; ctrl: Pt; leaves: Array<{ t: number; side: number; ang: number; len: number; hex: string; back: boolean }> }> = [
+    {
+      tip: [trunkTop[0] - 62, trunkTop[1] - 44],
+      ctrl: [trunkTop[0] - 30, trunkTop[1] - 14],
+      leaves: [
+        { t: 0.35, side: -1, ang: -2.5, len: 40, hex: PAL.leafB, back: true },
+        { t: 0.62, side: 1, ang: -0.9, len: 44, hex: PAL.leafC, back: true },
+        { t: 0.82, side: -1, ang: -2.2, len: 46, hex: PAL.leafA, back: false },
+        { t: 1, side: 0, ang: -2.05, len: 48, hex: PAL.leafB, back: false },
+      ],
+    },
+    {
+      tip: [trunkTop[0] + 46, trunkTop[1] - 64],
+      ctrl: [trunkTop[0] + 20, trunkTop[1] - 32],
+      leaves: [
+        { t: 0.38, side: 1, ang: -0.55, len: 42, hex: PAL.leafB, back: true },
+        { t: 0.64, side: -1, ang: -2.5, len: 44, hex: PAL.leafC, back: true },
+        { t: 0.84, side: 1, ang: -0.85, len: 46, hex: PAL.leafA, back: false },
+        { t: 1, side: 0, ang: -1.1, len: 50, hex: PAL.leafB, back: false },
+      ],
+    },
+    {
+      tip: [trunkTop[0] - 10, trunkTop[1] - 98],
+      ctrl: [trunkTop[0] - 16, trunkTop[1] - 58],
+      leaves: [
+        { t: 0.4, side: -1, ang: -2.85, len: 40, hex: PAL.leafC, back: true },
+        { t: 0.66, side: 1, ang: -0.3, len: 44, hex: PAL.leafB, back: true },
+        { t: 0.86, side: -1, ang: -2.6, len: 44, hex: PAL.leafA, back: false },
+        { t: 1, side: 0, ang: -1.5, len: 54, hex: PAL.leafC, back: false },
+      ],
+    },
   ];
-  ctx.lineCap = 'round';
-  const strokeStem = (draw: () => void, width: number): void => {
-    ctx.strokeStyle = ln(style, 0.85);
-    ctx.lineWidth = width + 4;
-    draw();
-    ctx.stroke();
-    ctx.strokeStyle = c(PAL.stem, style);
-    ctx.lineWidth = width;
-    draw();
-    ctx.stroke();
+  const quadPoint = (br: { tip: Pt; ctrl: Pt }, t: number): Pt => {
+    const a = (1 - t) * (1 - t);
+    const b = 2 * (1 - t) * t;
+    const d = t * t;
+    return [a * trunkTop[0] + b * br.ctrl[0] + d * br.tip[0], a * trunkTop[1] + b * br.ctrl[1] + d * br.tip[1]];
   };
-  strokeStem(() => {
-    ctx.beginPath();
-    ctx.moveTo(cx, potTop);
-    ctx.quadraticCurveTo(cx - 14, (potTop + topY) / 2, topX, topY);
-  }, 4);
-  for (const [bx1, by1, bx2, by2] of branches) {
-    strokeStem(() => {
-      ctx.beginPath();
-      ctx.moveTo(bx1, by1);
-      ctx.quadraticCurveTo((bx1 + bx2) / 2, by1 - 14, bx2, by2);
-    }, 2.4);
+  for (const br of branches) {
+    for (const lf of br.leaves) {
+      if (!lf.back) continue;
+      const p = quadPoint(br, lf.t);
+      leaf(ctx, style, p[0], p[1], lf.len, lf.ang, lf.hex);
+    }
   }
-
-  const leaves: Array<[number, number, number, number, number, string]> = [
-    [-58, -140, 25, 12, -0.5, PAL.leafB],
-    [48, -186, 27, 13, 0.45, PAL.leafB],
-    [-34, -224, 25, 12, -0.35, PAL.leafB],
-    [20, -240, 25, 12, -0.15, PAL.leafA],
-    [-74, -118, 23, 11, -0.75, PAL.leafA],
-    [60, -104, 24, 12, 0.7, PAL.leafA],
-    [-20, -182, 28, 13, 0.25, PAL.leafA],
-    [46, -152, 26, 12, 0.35, PAL.leafC],
-    [-6, -216, 26, 12, -0.4, PAL.leafC],
-    [26, -202, 23, 11, 0.55, PAL.leafC],
-    [-48, -168, 24, 11, -0.15, PAL.leafC],
-    [62, -140, 20, 10, 0.9, PAL.leafB],
-    [2, -166, 25, 12, 0.1, PAL.leafA],
-    [-32, -128, 25, 12, -0.25, PAL.leafA],
-    [38, -228, 21, 10, 0.2, PAL.leafA],
-  ];
-  for (const [dx, dy, lrx, lry, rot, col] of leaves) {
-    ctx.save();
-    ctx.translate(cx + dx, potTop + dy);
-    ctx.rotate(rot);
-    const g = hgrad(ctx, -lrx, lrx, [
-      [0, c(col, style)],
-      [1, c(PAL.leafB, style)],
-    ]);
-    ctx.beginPath();
-    ctx.ellipse(0, 0, lrx, lry, 0, 0, Math.PI * 2);
-    ctx.fillStyle = g;
-    ctx.fill();
-    strokeNow(ctx, ln(style, 0.8), 2.2);
-    ctx.strokeStyle = withAlpha('#ffffff', 0.25);
-    ctx.lineWidth = 1.2;
-    ctx.beginPath();
-    ctx.moveTo(-lrx * 0.78, 0);
-    ctx.lineTo(lrx * 0.78, 0);
-    ctx.stroke();
-    ctx.restore();
+  for (const br of branches) {
+    stemCurve(ctx, style, trunkTop, br.ctrl, br.tip, 5, PAL.stem);
+    for (const lf of br.leaves) {
+      if (lf.back) continue;
+      const p = quadPoint(br, lf.t);
+      leaf(ctx, style, p[0], p[1], lf.len, lf.ang, lf.hex);
+    }
   }
 }
 
 export function drawFloorFurniture(ctx: CanvasRenderingContext2D, spec: ShellSpec, style: PhaseStyle): void {
-  if (spec.id === 'sala') drawSalaRug(ctx, spec, style);
+  if (spec.id !== 'sala') return;
+  const cam = spec.camera;
+  drawSalaRug(ctx, cam, style);
 }
 
 export function drawFurniture(ctx: CanvasRenderingContext2D, spec: ShellSpec, style: PhaseStyle): void {
   if (spec.id !== 'sala') return;
-  drawArt(ctx, spec, style);
-  drawSideboard(ctx, spec, style);
-  drawPlant(ctx, spec, style);
-  drawSofa(ctx, spec, style);
-  drawPouf(ctx, spec, style);
-  drawCoffeeTable(ctx, spec, style);
+  const cam = spec.camera;
+  drawSalaArt(ctx, cam, style, spec.depth);
+  drawSalaSideboard(ctx, cam, style);
+  drawSalaPlant(ctx, cam, style);
+  drawSalaSofa(ctx, cam, style);
+  drawSalaCoffeeTable(ctx, cam, style);
+  drawSalaPouf(ctx, cam, style);
 }
