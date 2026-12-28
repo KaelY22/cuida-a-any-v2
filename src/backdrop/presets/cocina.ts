@@ -57,7 +57,6 @@ const KIT = {
   rugEdge: '#db9f80',
   rugSage: '#c4ceb6',
   note: '#fbf3dc',
-  heart: '#dc8a70',
 };
 
 function faceZ(cam: Camera, x1: number, x2: number, y1: number, y2: number, z: number): Pt[] {
@@ -389,9 +388,24 @@ function drawMicrowave(ctx: CanvasRenderingContext2D, cam: Camera, style: PhaseS
   box3(ctx, cam, style, { x1, x2, y1, y2, z1, z2 }, { front: KIT.cabinet, top: KIT.cabinetHi, side: KIT.cabinetLo }, 8);
   const glass = faceZ(cam, x1 + 0.07, x2 - 0.2, y1 + 0.06, y2 - 0.06, z1 - 0.006);
   drawRounded(ctx, glass, c(KIT.glass, style), ln(style), 3, 8);
-  const refl = P(cam, x1 + 0.14, y1 + 0.13, z1 - 0.01);
-  const refl2 = P(cam, x1 + 0.3, y2 - 0.1, z1 - 0.01);
-  line(ctx, refl, refl2, c(PAL.paper, style, 0.12), 5);
+  ctx.save();
+  ctx.beginPath();
+  polyPath(ctx, glass);
+  ctx.clip();
+  const gx1 = Math.min(glass[0]![0], glass[3]![0]);
+  const gy1 = Math.min(glass[0]![1], glass[1]![1]);
+  const gw = Math.max(glass[1]![0], glass[2]![0]) - gx1;
+  const gh = Math.max(glass[3]![1], glass[2]![1]) - gy1;
+  const sheen = ctx.createLinearGradient(gx1, gy1, gx1 + gw * 0.85, gy1 + gh);
+  sheen.addColorStop(0, c(PAL.paper, style, 0.28));
+  sheen.addColorStop(0.36, c(PAL.paper, style, 0.08));
+  sheen.addColorStop(0.56, c(PAL.paper, style, 0.02));
+  sheen.addColorStop(0.76, c(PAL.paper, style, 0.16));
+  sheen.addColorStop(0.86, c(PAL.paper, style, 0.04));
+  sheen.addColorStop(1, c(PAL.paper, style, 0));
+  ctx.fillStyle = sheen;
+  ctx.fillRect(gx1, gy1, gw, gh);
+  ctx.restore();
   const handle = faceZ(cam, x2 - 0.16, x2 - 0.11, y1 + 0.06, y2 - 0.06, z1 - 0.008);
   drawRounded(ctx, handle, c(KIT.handle, style), ln(style, 0.8), 2, 4);
   const btn = faceZ(cam, x2 - 0.1, x2 - 0.04, y1 + 0.08, y1 + 0.2, z1 - 0.007);
@@ -433,13 +447,55 @@ function drawCounterDetails(ctx: CanvasRenderingContext2D, cam: Camera, style: P
     cyl(ctx, cam, style, { x: jx, z: jz, rTop: jr, rBot: jr * 0.94, yTop: 0.94 + jh, yBot: 0.94, top: PAL.paper, side: col, lw: 2 });
     cyl(ctx, cam, style, { x: jx, z: jz, rTop: jr * 0.8, rBot: jr * 0.8, yTop: 0.94 + jh + 0.035, yBot: 0.94 + jh, top: KIT.handleHi, side: KIT.handle, lw: 2 });
   }
-  box3(ctx, cam, style, { x1: -3.02, x2: -2.82, y1: 0.94, y2: 1.18, z1: 4.8, z2: 5.05 }, { front: PAL.paper, top: PAL.ceramic, side: PAL.ceramicShade }, 9, OUT_S);
-  box3(ctx, cam, style, { x1: -2.98, x2: -2.86, y1: 1.18, y2: 1.26, z1: 4.87, z2: 4.98 }, { front: KIT.steelLo, top: KIT.steelHi, side: KIT.steel }, 6, 2);
-  const coffee = P(cam, -2.92, 1.06, 4.79);
-  ctx.beginPath();
-  ctx.ellipse(coffee[0] + 8, coffee[1], 9, 6, 0, 0, Math.PI * 2);
-  ctx.fillStyle = c(KIT.glass, style);
-  ctx.fill();
+  drawToaster(ctx, cam, style);
+}
+
+function drawToaster(ctx: CanvasRenderingContext2D, cam: Camera, style: PhaseStyle): void {
+  const x1 = -3.0;
+  const x2 = -2.78;
+  const y1 = 0.94;
+  const yFront = 1.11;
+  const crown = 0.07;
+  const z1 = 4.78;
+  const z2 = 5.08;
+  const topY = (z: number): number => yFront + crown * ((z - z1) / (z2 - z1));
+  const side: Pt[] = [
+    P(cam, x2, y1, z1),
+    P(cam, x2, y1, z2),
+    P(cam, x2, topY(z2), z2),
+    P(cam, x2, yFront, z1),
+  ];
+  drawRounded(ctx, side, c(PAL.ceramicShade, style), ln(style), OUT_S, 8);
+  const top: Pt[] = [
+    P(cam, x1, yFront, z1),
+    P(cam, x2, yFront, z1),
+    P(cam, x2, topY(z2), z2),
+    P(cam, x1, topY(z2), z2),
+  ];
+  drawRounded(ctx, top, c(PAL.ceramic, style), ln(style), OUT_S, 12);
+  for (const cx of [-2.94, -2.855]) {
+    const sz1 = z1 + 0.11;
+    const sz2 = z2 - 0.05;
+    const slot: Pt[] = [
+      P(cam, cx - 0.02, topY(sz1) + 0.003, sz1),
+      P(cam, cx + 0.02, topY(sz1) + 0.003, sz1),
+      P(cam, cx + 0.02, topY(sz2) + 0.003, sz2),
+      P(cam, cx - 0.02, topY(sz2) + 0.003, sz2),
+    ];
+    drawRounded(ctx, slot, c(KIT.glass, style), ln(style, 0.6), 1.4, 4);
+    const lipA = P(cam, cx - 0.013, topY(sz1) + 0.004, sz1 + 0.012);
+    const lipB = P(cam, cx + 0.013, topY(sz1) + 0.004, sz1 + 0.012);
+    line(ctx, lipA, lipB, c(PAL.paper, style, 0.2), 1.3);
+  }
+  const front = faceZ(cam, x1, x2, y1, yFront, z1);
+  drawRounded(ctx, front, c(PAL.paper, style), ln(style), OUT_S, 13);
+  const track = faceX(cam, x2 + 0.004, 0.985, 1.08, 4.93, 4.965);
+  drawRounded(ctx, track, c(PAL.ceramicShade, style), ln(style, 0.7), 1.6, 3);
+  const leverBase = P(cam, x2 + 0.012, 1.045, 4.947);
+  const leverTip = P(cam, x2 + 0.058, 1.06, 4.947);
+  strokePts(ctx, [leverBase, leverTip], ln(style), 5.8);
+  strokePts(ctx, [leverBase, leverTip], c(KIT.handle, style), 3.1);
+  knob(ctx, cam, style, x2 + 0.06, 1.06, 4.947, 3.6, KIT.handle);
 }
 
 function drawFridge(ctx: CanvasRenderingContext2D, cam: Camera, style: PhaseStyle): void {
@@ -476,8 +532,8 @@ function drawFridge(ctx: CanvasRenderingContext2D, cam: Camera, style: PhaseStyl
   ctx.fillRect(Math.min(front[0]![0], front[3]![0]), Math.min(front[3]![1], front[2]![1]), front[1]![0] - front[0]![0], front[0]![1] - front[3]![1]);
   ctx.restore();
   const splitY = 1.4;
-  const split = faceZ(cam, x1 + 0.05, x2 - 0.05, splitY - 0.015, splitY + 0.015, z1 - 0.006);
-  drawRounded(ctx, split, c(KIT.fridgeLo, style, 0.9), ln(style, 0.55), 2.4, 4);
+  const split = faceZ(cam, x1 + 0.05, x2 - 0.05, splitY - 0.018, splitY + 0.018, z1 - 0.006);
+  drawRounded(ctx, split, c(KIT.fridgeLo, style, 0.9), ln(style, 0.55), 2, 4);
   const doorInset = (dy1: number, dy2: number): void => {
     const door = faceZ(cam, x1 + 0.07, x2 - 0.07, dy1, dy2, z1 - 0.004);
     drawRounded(ctx, door, c(KIT.fridgeHi, style, 0.38), ln(style, 0.35), 2.2, 12);
@@ -495,17 +551,8 @@ function drawFridge(ctx: CanvasRenderingContext2D, cam: Camera, style: PhaseStyl
   strokePts(ctx, [hBotA, hBotB], c(KIT.handle, style), 4.8);
   const note = faceZ(cam, x1 + 0.48, x1 + 0.74, 0.68, 0.94, z1 - 0.008);
   drawRounded(ctx, note, c(KIT.note, style), ln(style, 0.5), 1.8, 4);
-  const noteLine = P(cam, x1 + 0.53, 0.83, z1 - 0.012);
-  line(ctx, noteLine, P(cam, x1 + 0.69, 0.83, z1 - 0.012), c(KIT.tileLine, style, 0.85), 1.9);
-  line(ctx, P(cam, x1 + 0.53, 0.75, z1 - 0.012), P(cam, x1 + 0.66, 0.75, z1 - 0.012), c(KIT.tileLine, style, 0.85), 1.9);
-  const magnet = P(cam, x1 + 0.61, 0.95, z1 - 0.016);
-  ctx.beginPath();
-  ctx.arc(magnet[0], magnet[1], 5.2, 0, Math.PI * 2);
-  ctx.fillStyle = c(KIT.heart, style);
-  ctx.fill();
-  ctx.strokeStyle = ln(style, 0.65);
-  ctx.lineWidth = 1.7;
-  ctx.stroke();
+  line(ctx, P(cam, x1 + 0.53, 0.845, z1 - 0.012), P(cam, x1 + 0.69, 0.845, z1 - 0.012), c(KIT.tileLine, style, 0.85), 1.9);
+  line(ctx, P(cam, x1 + 0.53, 0.765, z1 - 0.012), P(cam, x1 + 0.66, 0.765, z1 - 0.012), c(KIT.tileLine, style, 0.85), 1.9);
 }
 
 export function drawCocinaShellDecor(ctx: CanvasRenderingContext2D, spec: ShellSpec, style: PhaseStyle): void {
