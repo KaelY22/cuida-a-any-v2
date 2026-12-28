@@ -11,7 +11,6 @@ import {
   c,
   ln,
   polyPath,
-  roundedPath,
   drawPoly,
   drawRounded,
   line,
@@ -448,72 +447,6 @@ function drawCounterDetails(ctx: CanvasRenderingContext2D, cam: Camera, style: P
     cyl(ctx, cam, style, { x: jx, z: jz, rTop: jr, rBot: jr * 0.94, yTop: 0.94 + jh, yBot: 0.94, top: PAL.paper, side: col, lw: 2 });
     cyl(ctx, cam, style, { x: jx, z: jz, rTop: jr * 0.8, rBot: jr * 0.8, yTop: 0.94 + jh + 0.035, yBot: 0.94 + jh, top: KIT.handleHi, side: KIT.handle, lw: 2 });
   }
-  drawToaster(ctx, cam, style);
-}
-
-function drawToaster(ctx: CanvasRenderingContext2D, cam: Camera, style: PhaseStyle): void {
-  const x1 = -3.06;
-  const x2 = -2.74;
-  const y1 = 0.94;
-  const y2 = 1.1;
-  const z1 = 4.82;
-  const z2 = 5.02;
-  const bulge = 9;
-  const flb = P(cam, x1, y1, z1);
-  const frb = P(cam, x2, y1, z1);
-  const brb = P(cam, x2, y1, z2);
-  const flt = P(cam, x1, y2, z1);
-  const frt = P(cam, x2, y2, z1);
-  const brtBase = P(cam, x2, y2, z2);
-  const bltBase = P(cam, x1, y2, z2);
-  const brt: Pt = [brtBase[0], brtBase[1] - bulge];
-  const blt: Pt = [bltBase[0], bltBase[1] - bulge];
-  const silhouette: Pt[] = [flb, frb, brb, brt, blt, flt];
-  ctx.beginPath();
-  roundedPath(ctx, silhouette, 10);
-  ctx.fillStyle = c(PAL.ceramic, style);
-  ctx.fill();
-  ctx.save();
-  ctx.beginPath();
-  roundedPath(ctx, silhouette, 10);
-  ctx.clip();
-  drawPoly(ctx, [frb, brb, brt, frt], c(PAL.ceramicShade, style));
-  drawPoly(ctx, [flb, frb, frt, flt], c(PAL.paper, style));
-  const slotPt = (x: number, z: number): Pt => {
-    const p = P(cam, x, y2, z);
-    const t = (z - z1) / (z2 - z1);
-    return [p[0], p[1] - bulge * Math.pow(t, 1.1)];
-  };
-  for (const cx of [-2.995, -2.805]) {
-    const sz1 = z1 + 0.065;
-    const sz2 = z2 - 0.03;
-    const slot: Pt[] = [
-      slotPt(cx - 0.023, sz1),
-      slotPt(cx + 0.023, sz1),
-      slotPt(cx + 0.023, sz2),
-      slotPt(cx - 0.023, sz2),
-    ];
-    drawRounded(ctx, slot, c(KIT.glass, style), ln(style, 0.6), 1.4, 4);
-    const lipA = slotPt(cx - 0.014, sz1 + 0.014);
-    const lipB = slotPt(cx + 0.014, sz1 + 0.014);
-    line(ctx, lipA, lipB, c(PAL.paper, style, 0.22), 1.3);
-  }
-  line(ctx, frt, frb, ln(style, 0.5), 1.8);
-  line(ctx, frt, brt, ln(style, 0.5), 1.8);
-  line(ctx, flt, frt, ln(style, 0.4), 1.5);
-  ctx.restore();
-  ctx.beginPath();
-  roundedPath(ctx, silhouette, 10);
-  ctx.strokeStyle = ln(style);
-  ctx.lineWidth = OUT_S;
-  ctx.lineJoin = 'round';
-  ctx.stroke();
-  const track = faceX(cam, x2 + 0.004, 0.985, 1.06, 4.93, 4.96);
-  drawRounded(ctx, track, c(PAL.ceramic, style), ln(style, 0.55), 1.4, 3);
-  const leverBase = P(cam, x2 + 0.012, 1.035, 4.945);
-  const leverTip = P(cam, x2 + 0.05, 1.045, 4.945);
-  strokePts(ctx, [leverBase, leverTip], ln(style), 4.8);
-  strokePts(ctx, [leverBase, leverTip], c(KIT.handle, style), 2.5);
 }
 
 function drawFridge(ctx: CanvasRenderingContext2D, cam: Camera, style: PhaseStyle): void {
