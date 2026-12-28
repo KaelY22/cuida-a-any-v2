@@ -76,7 +76,8 @@
       window.__crop = async (phase, any, mode) => {
         await window.__render(phase, any);
         const out = document.createElement('canvas');
-        if (mode === 'desktop') {
+        if (mode === 'full') { out.width = 1280; out.height = 720; out.getContext('2d').drawImage(canvas, 0, 0, 2560, 1440, 0, 0, 1280, 720); }
+        else if (mode === 'desktop') {
           out.width = 1366; out.height = 625;
           out.getContext('2d').drawImage(canvas, 0, 134, 2560, 1171, 0, 0, 1366, 625);
         } else if (mode === 'mobile') {
