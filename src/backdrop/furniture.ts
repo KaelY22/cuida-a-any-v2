@@ -380,36 +380,33 @@ function drawSalaSofa(ctx: CanvasRenderingContext2D, cam: Camera, style: PhaseSt
 }
 
 function drawSalaCoffeeTable(ctx: CanvasRenderingContext2D, cam: Camera, style: PhaseStyle): void {
-  const cx = -1.3;
-  const cz = 3.28;
+  const cx = -1.2;
+  const cz = 3.36;
   const r = 0.55;
   const topY = 0.37;
   floorShadow(ctx, cam, style, cx, cz, r * 1.3, r * 1.1, 0.15);
   floorShadow(ctx, cam, style, cx, cz, r * 0.94, r * 0.84, 0.27);
-  const legR = r * 0.72;
   const legs = [40, 140, 220, 320]
     .map((deg) => {
       const a = (deg * Math.PI) / 180;
       const back = Math.sin(a) > 0;
-      const rad = back ? r * 0.56 : legR;
-      const slim = deg === 220 ? 0.76 : 1;
-      return { lx: cx + rad * Math.cos(a), lz: cz + rad * Math.sin(a), topW: 0.034 * slim, botW: 0.023 * slim, bottom: deg === 220 ? 0.035 : 0.015 };
+      const rad = r * (back ? 0.85 : 0.7);
+      return [cx + rad * Math.cos(a), cz + rad * Math.sin(a)] as [number, number];
     })
-    .sort((a, b) => b.lz - a.lz);
-  for (const leg of legs) {
-    const { lx, lz, topW, botW, bottom } = leg;
+    .sort((a, b) => b[1] - a[1]);
+  for (const [lx, lz] of legs) {
     const pts: Pt[] = [
-      P(cam, lx - topW, topY - 0.055, lz),
-      P(cam, lx + topW, topY - 0.055, lz),
-      P(cam, lx + botW, bottom, lz),
-      P(cam, lx - botW, bottom, lz),
+      P(cam, lx - 0.032, topY - 0.055, lz),
+      P(cam, lx + 0.032, topY - 0.055, lz),
+      P(cam, lx + 0.022, 0.015, lz),
+      P(cam, lx - 0.022, 0.015, lz),
     ];
     drawPoly(ctx, pts, c(PAL.oakDark, style), ln(style), OUT_S);
     const hi: Pt[] = [
-      P(cam, lx - topW * 0.55, topY - 0.075, lz),
-      P(cam, lx - topW * 0.15, topY - 0.075, lz),
-      P(cam, lx - botW * 0.2, bottom + 0.035, lz),
-      P(cam, lx - botW * 0.55, bottom + 0.035, lz),
+      P(cam, lx - 0.018, topY - 0.075, lz),
+      P(cam, lx - 0.005, topY - 0.075, lz),
+      P(cam, lx - 0.005, 0.05, lz),
+      P(cam, lx - 0.012, 0.05, lz),
     ];
     drawPoly(ctx, hi, c(PAL.oak, style, 0.8), undefined);
   }
