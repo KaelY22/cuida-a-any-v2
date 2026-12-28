@@ -11,6 +11,7 @@ import {
   c,
   ln,
   polyPath,
+  roundedPath,
   drawPoly,
   drawRounded,
   line,
@@ -451,51 +452,68 @@ function drawCounterDetails(ctx: CanvasRenderingContext2D, cam: Camera, style: P
 }
 
 function drawToaster(ctx: CanvasRenderingContext2D, cam: Camera, style: PhaseStyle): void {
-  const x1 = -3.0;
-  const x2 = -2.78;
+  const x1 = -3.06;
+  const x2 = -2.74;
   const y1 = 0.94;
-  const yFront = 1.11;
-  const crown = 0.07;
-  const z1 = 4.78;
-  const z2 = 5.08;
-  const topY = (z: number): number => yFront + crown * ((z - z1) / (z2 - z1));
-  const side: Pt[] = [
-    P(cam, x2, y1, z1),
-    P(cam, x2, y1, z2),
-    P(cam, x2, topY(z2), z2),
-    P(cam, x2, yFront, z1),
-  ];
-  drawRounded(ctx, side, c(PAL.ceramicShade, style), ln(style), OUT_S, 8);
-  const top: Pt[] = [
-    P(cam, x1, yFront, z1),
-    P(cam, x2, yFront, z1),
-    P(cam, x2, topY(z2), z2),
-    P(cam, x1, topY(z2), z2),
-  ];
-  drawRounded(ctx, top, c(PAL.ceramic, style), ln(style), OUT_S, 12);
-  for (const cx of [-2.94, -2.855]) {
-    const sz1 = z1 + 0.11;
-    const sz2 = z2 - 0.05;
+  const y2 = 1.1;
+  const z1 = 4.82;
+  const z2 = 5.02;
+  const bulge = 9;
+  const flb = P(cam, x1, y1, z1);
+  const frb = P(cam, x2, y1, z1);
+  const brb = P(cam, x2, y1, z2);
+  const flt = P(cam, x1, y2, z1);
+  const frt = P(cam, x2, y2, z1);
+  const brtBase = P(cam, x2, y2, z2);
+  const bltBase = P(cam, x1, y2, z2);
+  const brt: Pt = [brtBase[0], brtBase[1] - bulge];
+  const blt: Pt = [bltBase[0], bltBase[1] - bulge];
+  const silhouette: Pt[] = [flb, frb, brb, brt, blt, flt];
+  ctx.beginPath();
+  roundedPath(ctx, silhouette, 10);
+  ctx.fillStyle = c(PAL.ceramic, style);
+  ctx.fill();
+  ctx.save();
+  ctx.beginPath();
+  roundedPath(ctx, silhouette, 10);
+  ctx.clip();
+  drawPoly(ctx, [frb, brb, brt, frt], c(PAL.ceramicShade, style));
+  drawPoly(ctx, [flb, frb, frt, flt], c(PAL.paper, style));
+  const slotPt = (x: number, z: number): Pt => {
+    const p = P(cam, x, y2, z);
+    const t = (z - z1) / (z2 - z1);
+    return [p[0], p[1] - bulge * Math.pow(t, 1.1)];
+  };
+  for (const cx of [-2.995, -2.805]) {
+    const sz1 = z1 + 0.065;
+    const sz2 = z2 - 0.03;
     const slot: Pt[] = [
-      P(cam, cx - 0.02, topY(sz1) + 0.003, sz1),
-      P(cam, cx + 0.02, topY(sz1) + 0.003, sz1),
-      P(cam, cx + 0.02, topY(sz2) + 0.003, sz2),
-      P(cam, cx - 0.02, topY(sz2) + 0.003, sz2),
+      slotPt(cx - 0.023, sz1),
+      slotPt(cx + 0.023, sz1),
+      slotPt(cx + 0.023, sz2),
+      slotPt(cx - 0.023, sz2),
     ];
     drawRounded(ctx, slot, c(KIT.glass, style), ln(style, 0.6), 1.4, 4);
-    const lipA = P(cam, cx - 0.013, topY(sz1) + 0.004, sz1 + 0.012);
-    const lipB = P(cam, cx + 0.013, topY(sz1) + 0.004, sz1 + 0.012);
-    line(ctx, lipA, lipB, c(PAL.paper, style, 0.2), 1.3);
+    const lipA = slotPt(cx - 0.014, sz1 + 0.014);
+    const lipB = slotPt(cx + 0.014, sz1 + 0.014);
+    line(ctx, lipA, lipB, c(PAL.paper, style, 0.22), 1.3);
   }
-  const front = faceZ(cam, x1, x2, y1, yFront, z1);
-  drawRounded(ctx, front, c(PAL.paper, style), ln(style), OUT_S, 13);
-  const track = faceX(cam, x2 + 0.004, 0.985, 1.08, 4.93, 4.965);
-  drawRounded(ctx, track, c(PAL.ceramicShade, style), ln(style, 0.7), 1.6, 3);
-  const leverBase = P(cam, x2 + 0.012, 1.045, 4.947);
-  const leverTip = P(cam, x2 + 0.058, 1.06, 4.947);
-  strokePts(ctx, [leverBase, leverTip], ln(style), 5.8);
-  strokePts(ctx, [leverBase, leverTip], c(KIT.handle, style), 3.1);
-  knob(ctx, cam, style, x2 + 0.06, 1.06, 4.947, 3.6, KIT.handle);
+  line(ctx, frt, frb, ln(style, 0.5), 1.8);
+  line(ctx, frt, brt, ln(style, 0.5), 1.8);
+  line(ctx, flt, frt, ln(style, 0.4), 1.5);
+  ctx.restore();
+  ctx.beginPath();
+  roundedPath(ctx, silhouette, 10);
+  ctx.strokeStyle = ln(style);
+  ctx.lineWidth = OUT_S;
+  ctx.lineJoin = 'round';
+  ctx.stroke();
+  const track = faceX(cam, x2 + 0.004, 0.985, 1.06, 4.93, 4.96);
+  drawRounded(ctx, track, c(PAL.ceramic, style), ln(style, 0.55), 1.4, 3);
+  const leverBase = P(cam, x2 + 0.012, 1.035, 4.945);
+  const leverTip = P(cam, x2 + 0.05, 1.045, 4.945);
+  strokePts(ctx, [leverBase, leverTip], ln(style), 4.8);
+  strokePts(ctx, [leverBase, leverTip], c(KIT.handle, style), 2.5);
 }
 
 function drawFridge(ctx: CanvasRenderingContext2D, cam: Camera, style: PhaseStyle): void {
