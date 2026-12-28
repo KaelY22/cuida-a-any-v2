@@ -78,7 +78,7 @@ export const ROOM_SHELLS: Record<RoomId, ShellSpec> = {
   cocina: {
     ...shellFor(
       'cocina',
-      { x1: -1.35, x2: 0.05, y1: 1.05, y2: 2.4, mullions: [-0.65], frame: 0.05, view: 'garden' },
+      { x1: -1.35, x2: 0.05, y1: 1.44, y2: 2.52, mullions: [-0.65], frame: 0.05, view: 'garden' },
       [],
       { x: 2.2, z: 3.2, radius: 0.28 },
     ),

@@ -100,9 +100,11 @@ function drawBacksplash(ctx: CanvasRenderingContext2D, cam: Camera, style: Phase
   const tileH = 0.18;
   const tileW = 0.32;
   const bands: Array<[number, number, number, number]> = [
-    [-3.1, -1.4, 0.93, 1.75],
+    [-3.1, -2.3, 0.93, 1.62],
+    [-2.3, -1.46, 0.93, 1.5],
+    [-1.46, -1.35, 0.93, 1.5],
+    [-1.35, 0.1, 0.93, 1.4],
     [0.1, 1.86, 0.93, 1.62],
-    [-1.4, 0.1, 0.93, 1.05],
   ];
   for (const [bx1, bx2, by1, by2] of bands) {
     const base = faceZ(cam, bx1, bx2, by1, by2, z);
@@ -131,8 +133,8 @@ function drawBacksplash(ctx: CanvasRenderingContext2D, cam: Camera, style: Phase
       ctx.stroke();
     }
     ctx.restore();
-    const cope = faceZ(cam, bx1, bx2, by2 - 0.035, by2, z - 0.004);
-    drawPoly(ctx, cope, c(KIT.cabinetLo, style), ln(style, 0.7), OUT_S);
+    const cope = faceZ(cam, bx1, bx2, by2 - 0.025, by2, z - 0.004);
+    drawPoly(ctx, cope, withAlpha(c(KIT.cabinetLo, style), 0.7), undefined);
   }
 }
 
@@ -170,20 +172,30 @@ function drawUpperCabinet(
 function drawLeftUpperCabinet(ctx: CanvasRenderingContext2D, cam: Camera, style: PhaseStyle, z1: number, z2: number): void {
   const xFront = -2.93;
   const xBack = -3.2;
-  const y1 = 1.52;
+  const y1 = 1.46;
   const y2 = 2.36;
+  const shadow = faceX(cam, xBack + 0.008, y1 - 0.26, y1, z1 - 0.06, z2);
+  const sTop = P(cam, xBack + 0.008, y1, z2);
+  const sBot = P(cam, xBack + 0.008, y1 - 0.26, z2);
+  const sg = ctx.createLinearGradient(0, sTop[1], 0, sBot[1]);
+  sg.addColorStop(0, withAlpha(c(PAL.shadow, style), 0.14));
+  sg.addColorStop(1, withAlpha(c(PAL.shadow, style), 0));
+  ctx.beginPath();
+  polyPath(ctx, shadow);
+  ctx.fillStyle = sg;
+  ctx.fill();
   const face = faceX(cam, xFront, y1, y2, z1, z2);
   drawRounded(ctx, face, c(KIT.cabinet, style), ln(style), OUT, 8);
   const near = faceZ(cam, xBack, xFront, y1, y2, z1);
   drawPoly(ctx, near, c(KIT.cabinetLo, style), ln(style), OUT);
-  const doors = 2;
+  const doors = 3;
   const doorZ = (z2 - z1) / doors;
   for (let i = 0; i < doors; i++) {
     const dz1 = z1 + i * doorZ + 0.045;
     const dz2 = z1 + (i + 1) * doorZ - 0.045;
     const door = faceX(cam, xFront - 0.005, y1 + 0.075, y2 - 0.075, dz1, dz2);
     drawRounded(ctx, door, c(KIT.cabinetHi, style), ln(style, 0.5), 2.4, 7);
-    const hz = i === 0 ? dz2 - 0.05 : dz1 + 0.05;
+    const hz = i % 2 === 0 ? dz2 - 0.05 : dz1 + 0.05;
     knob(ctx, cam, style, xFront - 0.012, y1 + 0.14, hz, 5.5, KIT.handle);
   }
 }
@@ -285,13 +297,28 @@ function drawStove(ctx: CanvasRenderingContext2D, cam: Camera, style: PhaseStyle
   }
 }
 
-function drawHood(ctx: CanvasRenderingContext2D, cam: Camera, style: PhaseStyle): void {
+function drawHood(ctx: CanvasRenderingContext2D, cam: Camera, style: PhaseStyle, spec: ShellSpec): void {
   const x1 = -2.26;
   const x2 = -1.48;
   const z1 = 5.8;
   const z2 = 6.16;
   const yBot = 1.55;
   const yTop = 1.84;
+  const ductX1 = -1.97;
+  const ductX2 = -1.77;
+  const ductZ1 = 5.96;
+  const ceilY = spec.height;
+  const wall = spec.depth;
+  const ductSide = faceX(cam, ductX2, yTop - 0.05, ceilY, ductZ1, wall);
+  drawPoly(ctx, ductSide, c(KIT.cabinetLo, style), ln(style), OUT);
+  const ductFront = faceZ(cam, ductX1, ductX2, yTop - 0.05, ceilY, ductZ1);
+  drawRounded(ctx, ductFront, c(KIT.cabinet, style), ln(style), OUT, 5);
+  const ductHi = faceZ(cam, ductX1 + 0.035, ductX1 + 0.07, yTop + 0.08, ceilY - 0.08, ductZ1 - 0.003);
+  drawPoly(ctx, ductHi, c(KIT.cabinetHi, style, 0.55), undefined);
+  const collarSide = faceX(cam, ductX2 + 0.03, ceilY - 0.075, ceilY, ductZ1 - 0.015, wall);
+  drawPoly(ctx, collarSide, c(KIT.cabinetLo, style), ln(style), 2.4);
+  const collar = faceZ(cam, ductX1 - 0.03, ductX2 + 0.03, ceilY - 0.075, ceilY, ductZ1 - 0.015);
+  drawRounded(ctx, collar, c(KIT.cabinetLo, style), ln(style), 4, 4);
   const canopyFront = faceZ(cam, x1, x2, yBot, yTop, z1);
   const canopySide = faceX(cam, x2, yBot, yTop, z1, z2);
   const under = faceZ(cam, x1 + 0.03, x2 - 0.03, yBot - 0.075, yBot, z1 + 0.03);
@@ -300,14 +327,11 @@ function drawHood(ctx: CanvasRenderingContext2D, cam: Camera, style: PhaseStyle)
   drawRounded(ctx, canopyFront, c(KIT.cabinet, style), ln(style), OUT, 8);
   const band = faceZ(cam, x1 + 0.05, x2 - 0.05, yBot + 0.03, yBot + 0.07, z1 - 0.005);
   drawPoly(ctx, band, c(KIT.steelHi, style, 0.85), undefined);
-  const ductX1 = -1.97;
-  const ductX2 = -1.77;
-  const ductZ1 = 5.96;
-  const ductFront = faceZ(cam, ductX1, ductX2, yTop, 2.6, ductZ1);
-  const ductSide = faceX(cam, ductX2, yTop, 2.6, ductZ1, z2);
-  drawPoly(ctx, ductSide, c(KIT.cabinetLo, style), ln(style), OUT);
-  drawRounded(ctx, ductFront, c(KIT.cabinet, style), ln(style), OUT, 5);
-  const vent = faceZ(cam, ductX1 + 0.045, ductX2 - 0.045, yTop + 0.1, yTop + 0.2, ductZ1 - 0.005);
+  const flangeSide = faceX(cam, ductX2 + 0.025, yTop - 0.01, yTop + 0.055, ductZ1 - 0.02, ductZ1 + 0.05);
+  drawPoly(ctx, flangeSide, c(KIT.cabinetDeep, style), ln(style, 0.8), 2.4);
+  const flange = faceZ(cam, ductX1 - 0.025, ductX2 + 0.025, yTop - 0.01, yTop + 0.055, ductZ1 - 0.02);
+  drawRounded(ctx, flange, c(KIT.steel, style), ln(style, 0.8), 2.8, 4);
+  const vent = faceZ(cam, ductX1 + 0.045, ductX2 - 0.045, yTop + 0.14, yTop + 0.24, ductZ1 - 0.006);
   drawPoly(ctx, vent, c(KIT.steel, style), ln(style, 0.6), OUT_S);
 }
 
@@ -326,22 +350,23 @@ function drawSink(ctx: CanvasRenderingContext2D, cam: Camera, style: PhaseStyle)
   ctx.fillStyle = c(KIT.steelDeep, style, 0.8);
   ctx.fill();
   const fBase = P(cam, -0.71, 0.94, 6.12);
-  const fMid = P(cam, -0.71, 1.27, 6.1);
-  const fTip = P(cam, -0.71, 1.2, 5.98);
-  curvePath(ctx, fBase, P(cam, -0.71, 1.34, 6.12), fMid);
+  const fCtrl = P(cam, -0.71, 1.3, 6.12);
+  const fMid = P(cam, -0.71, 1.23, 6.1);
+  const fTip = P(cam, -0.71, 1.16, 5.98);
+  curvePath(ctx, fBase, fCtrl, fMid);
   ctx.strokeStyle = ln(style);
   ctx.lineWidth = 13;
   ctx.lineCap = 'round';
   ctx.stroke();
-  curvePath(ctx, fBase, P(cam, -0.71, 1.34, 6.12), fMid);
+  curvePath(ctx, fBase, fCtrl, fMid);
   ctx.strokeStyle = c(KIT.steelHi, style);
   ctx.lineWidth = 7.5;
   ctx.stroke();
-  curvePath(ctx, fMid, P(cam, -0.71, 1.31, 6.03), fTip);
+  curvePath(ctx, fMid, P(cam, -0.71, 1.27, 6.03), fTip);
   ctx.strokeStyle = ln(style);
   ctx.lineWidth = 13;
   ctx.stroke();
-  curvePath(ctx, fMid, P(cam, -0.71, 1.31, 6.03), fTip);
+  curvePath(ctx, fMid, P(cam, -0.71, 1.27, 6.03), fTip);
   ctx.strokeStyle = c(KIT.steelHi, style);
   ctx.lineWidth = 7.5;
   ctx.stroke();
@@ -495,9 +520,9 @@ export function drawCocinaFloor(ctx: CanvasRenderingContext2D, cam: Camera, styl
 export function drawCocinaFurniture(ctx: CanvasRenderingContext2D, spec: ShellSpec, style: PhaseStyle): void {
   const cam = spec.camera;
   drawBacksplash(ctx, cam, style, spec);
-  drawLeftUpperCabinet(ctx, cam, style, 3.96, 5.44);
-  drawUpperCabinet(ctx, cam, style, 0.24, 1.82, 1.46, 2.36, 5.96, spec.depth, 2);
-  drawHood(ctx, cam, style);
+  drawLeftUpperCabinet(ctx, cam, style, 3.96, spec.depth - 0.02);
+  drawUpperCabinet(ctx, cam, style, 0.36, 1.84, 1.46, 2.36, 5.96, spec.depth, 2);
+  drawHood(ctx, cam, style, spec);
   drawStove(ctx, cam, style);
   drawBaseRun(ctx, cam, style, -1.46, 1.82, 5.55, spec.depth - 0.02, 0.89);
   drawTilesCounter(ctx, cam, style, -1.46, 1.82, 5.55, spec.depth - 0.02, 0.89, 0.93);
@@ -510,23 +535,33 @@ export function drawCocinaFurniture(ctx: CanvasRenderingContext2D, spec: ShellSp
 
 export function drawCocinaForeground(ctx: CanvasRenderingContext2D, spec: ShellSpec, style: PhaseStyle): void {
   const cam = spec.camera;
-  const x1 = -0.52;
-  const x2 = 0.52;
-  const zBack = 1.95;
-  const zFront = 1.5;
-  const topY = 0.78;
-  const slab = 0.07;
+  const x1 = -0.54;
+  const x2 = 0.54;
+  const zFront = 1.84;
+  const zBack = 2.2;
+  const topY = 0.46;
+  const slab = 0.065;
+  const legH = topY - slab;
+  const legs: Array<[number, number, number, number, string, string]> = [
+    [0.42, 0.5, 2.08, 2.18, KIT.cabinetLo, KIT.cabinetDeep],
+    [-0.5, -0.42, 2.08, 2.18, KIT.cabinetLo, KIT.cabinetDeep],
+    [0.4, 0.5, 1.9, 2.0, KIT.cabinet, KIT.cabinetLo],
+    [-0.5, -0.4, 1.9, 2.0, KIT.cabinet, KIT.cabinetLo],
+  ];
+  for (const [lx1, lx2, lz1] of legs) {
+    floorShadow(ctx, cam, style, (lx1 + lx2) / 2, lz1 + 0.04, 0.1, 0.045, 0.13);
+  }
+  for (const [lx1, lx2, lz1, lz2, front, side] of legs) {
+    box3(ctx, cam, style, { x1: lx1, x2: lx2, y1: 0, y2: legH, z1: lz1, z2: lz2 }, { front, top: side, side }, 2.6, OUT);
+  }
+  const slabFront = faceZ(cam, x1, x2, legH, topY, zFront);
+  drawRounded(ctx, slabFront, c(KIT.counterSide, style), ln(style), OUT, 9);
   const topPts = [
     P(cam, x1, topY, zFront),
     P(cam, x2, topY, zFront),
     P(cam, x2, topY, zBack),
     P(cam, x1, topY, zBack),
   ];
-  const slabFront = faceZ(cam, x1, x2, topY - slab, topY, zFront);
-  const bodyFront = faceZ(cam, x1 + 0.05, x2 - 0.05, 0.02, topY - slab, zFront + 0.04);
-  const bodyTopShade = faceZ(cam, x1 + 0.05, x2 - 0.05, topY - slab - 0.09, topY - slab, zFront + 0.04);
-  drawRounded(ctx, bodyFront, c(KIT.cabinetLo, style), ln(style), OUT, 12);
-  drawPoly(ctx, bodyTopShade, c(KIT.cabinetDeep, style, 0.5), undefined);
   drawRounded(ctx, topPts, c(KIT.counter, style), ln(style), OUT, 18);
   const topSheen = [
     P(cam, x1 + 0.07, topY - 0.002, zFront + 0.05),
@@ -535,34 +570,43 @@ export function drawCocinaForeground(ctx: CanvasRenderingContext2D, spec: ShellS
     P(cam, x1 + 0.1, topY - 0.002, zBack - 0.05),
   ];
   drawPoly(ctx, topSheen, c(KIT.counterHi, style, 0.55), undefined);
-  drawRounded(ctx, slabFront, c(KIT.counterSide, style), ln(style), OUT, 8);
-  const panelLines = [-0.26, 0, 0.26];
-  for (const lx of panelLines) {
-    const a = P(cam, lx, 0.03, zFront + 0.042);
-    const b = P(cam, lx, topY - slab - 0.1, zFront + 0.042);
-    ctx.beginPath();
-    ctx.moveTo(a[0], a[1]);
-    ctx.lineTo(b[0], b[1]);
-    ctx.strokeStyle = c(KIT.cabinetDeep, style, 0.65);
-    ctx.lineWidth = 2.6;
-    ctx.lineCap = 'round';
-    ctx.stroke();
-  }
-  for (const hx of [-0.36, 0.36]) {
-    knob(ctx, cam, style, hx, topY - slab - 0.22, zFront + 0.036, 7, KIT.handle);
-  }
-  const towelPts = [
-    P(cam, x1 + 0.1, topY + 0.012, zFront + 0.02),
-    P(cam, x1 + 0.27, topY + 0.012, zFront + 0.02),
-    P(cam, x1 + 0.27, topY - slab - 0.2, zFront - 0.015),
-    P(cam, x1 + 0.1, topY - slab - 0.2, zFront - 0.015),
+  const towelX1 = -0.44;
+  const towelX2 = -0.27;
+  const towelTop = [
+    P(cam, towelX1 + 0.015, topY + 0.004, 1.9),
+    P(cam, towelX2 - 0.01, topY + 0.004, 1.9),
+    P(cam, towelX2, topY + 0.004, 2.01),
+    P(cam, towelX1 + 0.03, topY + 0.004, 2.01),
   ];
-  drawRounded(ctx, towelPts, c(KIT.towel, style), ln(style), 2.8, 6);
-  const stripe = [
-    P(cam, x1 + 0.1, topY - slab - 0.16, zFront - 0.012),
-    P(cam, x1 + 0.27, topY - slab - 0.16, zFront - 0.012),
-    P(cam, x1 + 0.27, topY - slab - 0.12, zFront - 0.012),
-    P(cam, x1 + 0.1, topY - slab - 0.12, zFront - 0.012),
-  ];
-  drawPoly(ctx, stripe, c(KIT.towelHi, style, 0.85), undefined);
+  drawRounded(ctx, towelTop, c(KIT.towel, style), ln(style, 0.4), 2, 8);
+  const tL = P(cam, towelX1, topY + 0.003, zFront - 0.006);
+  const tR = P(cam, towelX2, topY + 0.003, zFront - 0.006);
+  const hang = 0.13;
+  const bR = P(cam, towelX2 + 0.018, legH - hang + 0.025, zFront - 0.012);
+  const bL = P(cam, towelX1 - 0.012, legH - hang, zFront - 0.012);
+  ctx.beginPath();
+  ctx.moveTo(tL[0], tL[1]);
+  ctx.lineTo(tR[0], tR[1]);
+  ctx.quadraticCurveTo((tR[0] + bR[0]) / 2 + 7, (tR[1] + bR[1]) / 2, bR[0], bR[1]);
+  ctx.quadraticCurveTo((bL[0] + bR[0]) / 2 + 4, (bL[1] + bR[1]) / 2 + 9, bL[0], bL[1]);
+  ctx.quadraticCurveTo((tL[0] + bL[0]) / 2 - 6, (tL[1] + bL[1]) / 2, tL[0], tL[1]);
+  ctx.closePath();
+  ctx.fillStyle = c(KIT.towel, style);
+  ctx.fill();
+  ctx.strokeStyle = ln(style);
+  ctx.lineWidth = 2.8;
+  ctx.lineJoin = 'round';
+  ctx.stroke();
+  const foldA = P(cam, (towelX1 + towelX2) / 2 + 0.04, topY - slab * 0.3, zFront - 0.008);
+  const foldB = P(cam, (towelX1 + towelX2) / 2 + 0.055, legH - hang + 0.055, zFront - 0.014);
+  line(ctx, foldA, foldB, withAlpha(c(KIT.rugEdge, style), 0.5), 2);
+  const stL = P(cam, towelX1 + 0.025, legH - hang + 0.05, zFront - 0.013);
+  const stR = P(cam, towelX2 - 0.005, legH - hang + 0.052, zFront - 0.013);
+  const stC = P(cam, (towelX1 + towelX2) / 2 + 0.02, legH - hang + 0.037, zFront - 0.013);
+  ctx.beginPath();
+  ctx.moveTo(stL[0], stL[1]);
+  ctx.quadraticCurveTo(stC[0], stC[1], stR[0], stR[1]);
+  ctx.strokeStyle = withAlpha(c(KIT.towelHi, style), 0.85);
+  ctx.lineWidth = 3;
+  ctx.stroke();
 }
