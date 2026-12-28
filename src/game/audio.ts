@@ -4,6 +4,7 @@ export const SFX = {
   eat: 'eat_3.ogg',
   pet_1: 'a7a7e7e7e7e.ogg',
   pet_2: 'a7e7e7e.mp3',
+  no: 'no.ogg',
 } as const;
 
 export type SfxKey = keyof typeof SFX;

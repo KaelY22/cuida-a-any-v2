@@ -216,6 +216,8 @@ export class RoomScene extends Phaser.Scene {
     this.offs.push(
       on('stats:changed', () => this.applyFace()),
       on('any:ate', () => this.any.playEat()),
+      on('any:full', () => this.any.mouthOnly()),
+      on('any:refused', () => this.any.refuse()),
       on('any:mouth', (open) => this.any.openMouth(open)),
       on('any:petted', () => this.any.react()),
       on('any:slept', (asleep) => {

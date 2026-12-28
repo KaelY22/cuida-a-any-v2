@@ -175,6 +175,19 @@ export class Any {
     this.refreshFrame();
   }
 
+  mouthOnly(): void {
+    if (this.sleeping || this.destroyed || this.eating) return;
+    this.openMouth(true);
+    this.later(() => {
+      if (!this.eating) this.openMouth(false);
+    }, 450);
+  }
+
+  refuse(): void {
+    if (this.sleeping || this.destroyed) return;
+    this.scene.sound.play('no', { volume: 0.6 });
+  }
+
   react(): void {
     if (this.sleeping || this.destroyed) return;
     if (this.scene.time.now - this.lastPetSoundAt >= PET_SOUND_COOLDOWN_MS) {
