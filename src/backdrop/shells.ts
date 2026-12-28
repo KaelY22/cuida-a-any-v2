@@ -17,6 +17,7 @@ export interface CurtainSpec {
   top: number;
   bottom: number;
   folds: number;
+  hem?: 'soft';
 }
 
 export interface LampSpec {
@@ -88,8 +89,8 @@ export const ROOM_SHELLS: Record<RoomId, ShellSpec> = {
     'habitacion',
     { x1: 0.18, x2: 1.22, y1: 1.18, y2: 2.42, mullions: [0.7], frame: 0.05, view: 'town' },
     [
-      { from: 0.0, to: 0.2, top: 2.5, bottom: 0.03, folds: 3 },
-      { from: 1.2, to: 1.4, top: 2.5, bottom: 0.03, folds: 3 },
+      { from: 0.0, to: 0.2, top: 2.5, bottom: 0.03, folds: 3, hem: 'soft' },
+      { from: 1.2, to: 1.4, top: 2.5, bottom: 0.03, folds: 3, hem: 'soft' },
     ],
   ),
   vestidor: shellFor('vestidor', { x1: 0.45, x2: 1.85, y1: 1.05, y2: 2.4, mullions: [1.15], frame: 0.05 }, []),

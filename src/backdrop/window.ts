@@ -519,11 +519,18 @@ function drawCurtain(ctx: CanvasRenderingContext2D, spec: ShellSpec, style: Phas
   const panelLeft = Math.min(x1, x2);
   const panelPath = (): void => {
     ctx.beginPath();
-    ctx.moveTo(panelLeft, yTop);
-    ctx.lineTo(panelLeft + width, yTop);
-    ctx.quadraticCurveTo(panelLeft + width + 6, yTop + height * 0.5, panelLeft + width - 4, yBot);
-    ctx.lineTo(panelLeft + 4, yBot);
-    ctx.quadraticCurveTo(panelLeft - 6, yTop + height * 0.5, panelLeft, yTop);
+    ctx.moveTo(panelLeft + 2, yTop);
+    ctx.lineTo(panelLeft + width - 2, yTop);
+    if (curtain.hem === 'soft') {
+      ctx.quadraticCurveTo(panelLeft + width + 6, yTop + height * 0.5, panelLeft + width - 4, yBot - 7);
+      ctx.quadraticCurveTo(panelLeft + width * 0.72, yBot + 3, panelLeft + width * 0.5, yBot + 4);
+      ctx.quadraticCurveTo(panelLeft + width * 0.28, yBot + 3, panelLeft + 4, yBot - 7);
+      ctx.quadraticCurveTo(panelLeft - 6, yTop + height * 0.5, panelLeft + 2, yTop);
+    } else {
+      ctx.quadraticCurveTo(panelLeft + width + 6, yTop + height * 0.5, panelLeft + width - 4, yBot);
+      ctx.lineTo(panelLeft + 4, yBot);
+      ctx.quadraticCurveTo(panelLeft - 6, yTop + height * 0.5, panelLeft, yTop);
+    }
     ctx.closePath();
   };
 
@@ -586,6 +593,15 @@ function drawCurtain(ctx: CanvasRenderingContext2D, spec: ShellSpec, style: Phas
   bottomShade.addColorStop(1, 'rgba(70,58,46,0.22)');
   ctx.fillStyle = bottomShade;
   ctx.fillRect(panelLeft - 10, yBot - 46, width + 20, 46);
+  if (curtain.hem === 'soft') {
+    ctx.beginPath();
+    ctx.moveTo(panelLeft + 2, yBot - 12);
+    ctx.quadraticCurveTo(panelLeft + width * 0.5, yBot - 3, panelLeft + width - 2, yBot - 12);
+    ctx.strokeStyle = withAlpha(c.curtainShade, 0.55);
+    ctx.lineWidth = 2.4;
+    ctx.lineCap = 'round';
+    ctx.stroke();
+  }
   ctx.restore();
 
   panelPath();
