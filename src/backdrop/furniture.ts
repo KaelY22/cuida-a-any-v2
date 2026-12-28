@@ -344,13 +344,14 @@ function drawSalaSofa(ctx: CanvasRenderingContext2D, cam: Camera, style: PhaseSt
   const xFront = -2.32;
   const z1 = 2.95;
   const z2 = 4.55;
-  const armW = 0.24;
+  const armW = 0.21;
   const deckY = 0.44;
   floorShadow(ctx, cam, style, -2.72, 3.75, 0.62, 1.0, 0.15);
   floorShadow(ctx, cam, style, -2.72, 3.75, 0.42, 0.88, 0.22);
   for (const lz of [3.12, 4.38]) {
     box3(ctx, cam, style, { x1: -2.47, x2: -2.4, y1: 0, y2: 0.16, z1: lz - 0.035, z2: lz + 0.035 }, { front: PAL.oakDark, top: PAL.oakDark, side: PAL.oakDeep }, 4, OUT_S);
   }
+  box3(ctx, cam, style, { x1: -3.06, x2: xFront, y1: deckY, y2: 0.62, z1: z2 - armW, z2 }, { front: PAL.fabric, top: PAL.fabricLight, side: PAL.fabric }, 12);
   box3(ctx, cam, style, { x1: xBack, x2: xFront, y1: 0.13, y2: deckY, z1, z2 }, { front: PAL.fabric, top: PAL.fabricShade, side: PAL.fabric }, 10);
   box3(ctx, cam, style, { x1: xBack, x2: -2.86, y1: deckY, y2: 0.98, z1, z2 }, { front: PAL.fabricShade, top: PAL.fabricLight, side: PAL.fabric }, 12);
   const mid = (z1 + z2) / 2;
@@ -375,8 +376,7 @@ function drawSalaSofa(ctx: CanvasRenderingContext2D, cam: Camera, style: PhaseSt
   };
   backCushion(3.3, 3.7, PAL.pillow, PAL.pillowLight);
   backCushion(3.8, 4.2, PAL.sage, PAL.sageLight);
-  box3(ctx, cam, style, { x1: -3.08, x2: xFront, y1: deckY, y2: 0.68, z1: z2 - armW, z2 }, { front: PAL.fabric, top: PAL.fabricLight, side: PAL.fabric }, 12);
-  box3(ctx, cam, style, { x1: -3.08, x2: xFront, y1: deckY, y2: 0.68, z1, z2: z1 + armW }, { front: PAL.fabric, top: PAL.fabricLight, side: PAL.fabric }, 12);
+  box3(ctx, cam, style, { x1: -3.06, x2: xFront, y1: deckY, y2: 0.62, z1, z2: z1 + armW }, { front: PAL.fabric, top: PAL.fabricLight, side: PAL.fabric }, 12);
 }
 
 function drawSalaCoffeeTable(ctx: CanvasRenderingContext2D, cam: Camera, style: PhaseStyle): void {
@@ -386,25 +386,26 @@ function drawSalaCoffeeTable(ctx: CanvasRenderingContext2D, cam: Camera, style: 
   const topY = 0.37;
   floorShadow(ctx, cam, style, cx, cz, r * 1.3, r * 1.1, 0.15);
   floorShadow(ctx, cam, style, cx, cz, r * 0.94, r * 0.84, 0.27);
-  const legs: Array<[number, number]> = [
-    [cx + 0.18, cz + 0.42],
-    [cx - 0.42, cz + 0.08],
-    [cx + 0.48, cz + 0.22],
-    [cx - 0.22, cz - 0.36],
-  ];
+  const legR = r * 0.72;
+  const legs = [40, 140, 220, 320]
+    .map((deg): [number, number] => {
+      const a = (deg * Math.PI) / 180;
+      return [cx + legR * Math.cos(a), cz + legR * Math.sin(a)];
+    })
+    .sort((a, b) => b[1] - a[1]);
   for (const [lx, lz] of legs) {
     const pts: Pt[] = [
-      P(cam, lx - 0.035, topY - 0.07, lz),
-      P(cam, lx + 0.035, topY - 0.07, lz),
-      P(cam, lx + 0.024, 0.015, lz),
-      P(cam, lx - 0.024, 0.015, lz),
+      P(cam, lx - 0.034, topY - 0.055, lz),
+      P(cam, lx + 0.034, topY - 0.055, lz),
+      P(cam, lx + 0.023, 0.015, lz),
+      P(cam, lx - 0.023, 0.015, lz),
     ];
     drawPoly(ctx, pts, c(PAL.oakDark, style), ln(style), OUT_S);
     const hi: Pt[] = [
-      P(cam, lx - 0.02, topY - 0.09, lz),
-      P(cam, lx - 0.005, topY - 0.09, lz),
+      P(cam, lx - 0.019, topY - 0.075, lz),
+      P(cam, lx - 0.005, topY - 0.075, lz),
       P(cam, lx - 0.005, 0.05, lz),
-      P(cam, lx - 0.014, 0.05, lz),
+      P(cam, lx - 0.013, 0.05, lz),
     ];
     drawPoly(ctx, hi, c(PAL.oak, style, 0.8), undefined);
   }
