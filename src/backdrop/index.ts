@@ -1,19 +1,18 @@
 import { renderBackdrop } from './render';
-import { SALA_SHELL, type ShellSpec } from './shells';
+import { ROOM_SHELLS } from './shells';
 import type { BackdropPhase } from './lighting';
+import { ROOM_ORDER, type RoomId } from '../content/rooms';
 
-export { renderBackdrop };
+export { renderBackdrop, ROOM_SHELLS };
 export type { BackdropPhase };
 
-export const SHELLS: Record<string, ShellSpec> = {
-  sala: SALA_SHELL,
-};
-
-export function drawBackdrop(canvas: HTMLCanvasElement, roomId: string, phase: BackdropPhase): void {
-  const spec = SHELLS[roomId];
+export function drawBackdrop(canvas: HTMLCanvasElement, roomId: RoomId, phase: BackdropPhase): void {
+  const spec = ROOM_SHELLS[roomId];
   const ctx = canvas.getContext('2d');
   if (!spec || !ctx) return;
   if (canvas.width !== 2560) canvas.width = 2560;
   if (canvas.height !== 1440) canvas.height = 1440;
   renderBackdrop(ctx, spec, phase);
 }
+
+export { ROOM_ORDER };

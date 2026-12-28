@@ -183,7 +183,8 @@ function drawHills(ctx: CanvasRenderingContext2D, style: PhaseStyle, g: Rect, ho
 
 function drawExterior(ctx: CanvasRenderingContext2D, spec: ShellSpec, style: PhaseStyle): void {
   const g = glassRect(spec);
-  const horizon = spec.camera.cy;
+  const gh = g.y2 - g.y1;
+  const horizon = Math.min(Math.max(spec.camera.cy, g.y1 + gh * 0.58), g.y2 - 2);
   ctx.save();
   ctx.beginPath();
   ctx.rect(g.x1, g.y1, g.x2 - g.x1, g.y2 - g.y1);
@@ -270,6 +271,7 @@ function drawWindowFrame(ctx: CanvasRenderingContext2D, spec: ShellSpec, style: 
 }
 
 function drawCurtainRod(ctx: CanvasRenderingContext2D, spec: ShellSpec, style: PhaseStyle): void {
+  if (spec.curtains.length === 0) return;
   const cam = spec.camera;
   const c = style.interior;
   const z = spec.depth - 0.04;

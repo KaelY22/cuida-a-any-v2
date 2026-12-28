@@ -1,3 +1,4 @@
+import { ROOMS, type RoomId } from '../content/rooms';
 import { BASE_CAMERA, type Camera } from './projection';
 
 export interface WindowSpec {
@@ -24,34 +25,63 @@ export interface LampSpec {
 }
 
 export interface ShellSpec {
-  id: string;
+  id: RoomId;
   width: number;
   height: number;
   depth: number;
   camera: Camera;
   window: WindowSpec;
-  curtains: [CurtainSpec, CurtainSpec];
+  curtains: CurtainSpec[];
   lamp: LampSpec;
   cove: number;
   baseboard: number;
 }
 
-export const BASE_SHELL: Omit<ShellSpec, 'id' | 'window' | 'curtains' | 'lamp'> = {
-  width: 6.4,
-  height: 2.8,
-  depth: 6.2,
-  camera: BASE_CAMERA,
-  cove: 0.09,
-  baseboard: 0.14,
-};
+const Z_ANY = 2.29;
+const LAMP: LampSpec = { x: 0, z: 4.0, radius: 0.34 };
 
-export const SALA_SHELL: ShellSpec = {
-  ...BASE_SHELL,
-  id: 'sala',
-  window: { x1: -1.35, x2: 1.35, y1: 0.95, y2: 2.42, mullions: [0], frame: 0.055 },
-  curtains: [
-    { from: -1.86, to: -1.3, top: 2.56, bottom: 0.02, folds: 4 },
-    { from: 1.3, to: 1.86, top: 2.56, bottom: 0.02, folds: 4 },
-  ],
-  lamp: { x: 0, z: 4.0, radius: 0.34 },
+function cameraFor(floorY: number): Camera {
+  return { ...BASE_CAMERA, cy: Math.round(floorY - (BASE_CAMERA.focal * BASE_CAMERA.eyeY) / Z_ANY) };
+}
+
+function shellFor(
+  id: RoomId,
+  window: WindowSpec,
+  curtains: CurtainSpec[],
+  lamp: LampSpec = LAMP,
+): ShellSpec {
+  return {
+    id,
+    width: 6.4,
+    height: 2.8,
+    depth: 6.2,
+    camera: cameraFor(ROOMS[id].floorY),
+    window,
+    curtains,
+    lamp,
+    cove: 0.09,
+    baseboard: 0.14,
+  };
+}
+
+export const ROOM_SHELLS: Record<RoomId, ShellSpec> = {
+  sala: shellFor(
+    'sala',
+    { x1: -1.35, x2: 1.35, y1: 0.95, y2: 2.42, mullions: [0], frame: 0.055 },
+    [
+      { from: -1.86, to: -1.3, top: 2.56, bottom: 0.02, folds: 4 },
+      { from: 1.3, to: 1.86, top: 2.56, bottom: 0.02, folds: 4 },
+    ],
+  ),
+  cocina: shellFor('cocina', { x1: 0.05, x2: 1.85, y1: 1.0, y2: 2.35, mullions: [0.95], frame: 0.05 }, []),
+  habitacion: shellFor(
+    'habitacion',
+    { x1: -1.7, x2: -0.3, y1: 1.02, y2: 2.38, mullions: [-1.0], frame: 0.05 },
+    [
+      { from: -2.14, to: -1.66, top: 2.5, bottom: 0.02, folds: 4 },
+      { from: -0.34, to: 0.14, top: 2.5, bottom: 0.02, folds: 4 },
+    ],
+  ),
+  vestidor: shellFor('vestidor', { x1: 0.45, x2: 1.85, y1: 1.05, y2: 2.4, mullions: [1.15], frame: 0.05 }, []),
+  bano: shellFor('bano', { x1: -0.45, x2: 0.75, y1: 1.3, y2: 2.4, mullions: [0.15], frame: 0.045 }, []),
 };
