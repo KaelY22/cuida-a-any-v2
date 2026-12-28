@@ -12,7 +12,7 @@ export function feedAny(food: Food): FeedResult {
     saveGame();
     return 'ate';
   }
-  const primaryFull = food.kind === 'bebida' ? current.sed >= 100 : current.hambre >= 100;
+  const primaryFull = Math.round(food.kind === 'bebida' ? current.sed : current.hambre) >= 100;
   if (primaryFull) {
     emit('any:refused', undefined);
     return 'refused';
