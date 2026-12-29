@@ -347,6 +347,64 @@ function drawTown(ctx: CanvasRenderingContext2D, style: PhaseStyle, g: Rect, hor
   }
 }
 
+function drawFrosted(ctx: CanvasRenderingContext2D, style: PhaseStyle, g: Rect): void {
+  const w = g.x2 - g.x1;
+  const h = g.y2 - g.y1;
+  const night = style.id === 'noche';
+  const light = night ? '#cfd9ec' : '#fffaf2';
+  const top = mixHex(style.sky.top, light, night ? 0.5 : 0.68);
+  const bot = mixHex(style.sky.bottom, night ? '#b2c0dc' : '#fff3e2', night ? 0.42 : 0.58);
+  const grad = ctx.createLinearGradient(0, g.y1, 0, g.y2);
+  grad.addColorStop(0, top);
+  grad.addColorStop(0.55, mixHex(top, bot, 0.55));
+  grad.addColorStop(1, bot);
+  ctx.fillStyle = grad;
+  ctx.fillRect(g.x1, g.y1, w, h);
+
+  const cx = g.x1 + w * 0.5;
+  const cy = g.y1 + h * 0.42;
+  const glowTint = night ? '#b7c8ec' : style.id === 'tarde' ? '#ffe0b8' : '#ffffff';
+  const glow = ctx.createRadialGradient(cx, cy, 0, cx, cy, w * 0.8);
+  glow.addColorStop(0, withAlpha(glowTint, night ? 0.24 : 0.46));
+  glow.addColorStop(0.6, withAlpha(glowTint, 0.12));
+  glow.addColorStop(1, withAlpha(glowTint, 0));
+  ctx.fillStyle = glow;
+  ctx.fillRect(g.x1, g.y1, w, h);
+
+  const blobs = [
+    { u: 0.22, v: 0.24, rx: 0.34, ry: 0.22, a: 0.18 },
+    { u: 0.72, v: 0.36, rx: 0.3, ry: 0.26, a: 0.14 },
+    { u: 0.4, v: 0.68, rx: 0.36, ry: 0.24, a: 0.12 },
+    { u: 0.8, v: 0.76, rx: 0.28, ry: 0.2, a: 0.16 },
+    { u: 0.18, v: 0.82, rx: 0.24, ry: 0.16, a: 0.12 },
+  ];
+  const blobColor = night ? '#dbe4f5' : style.id === 'tarde' ? '#ffe8ca' : '#ffffff';
+  for (const b of blobs) {
+    const bx = g.x1 + w * b.u;
+    const by = g.y1 + h * b.v;
+    const rx = w * b.rx;
+    const ry = h * b.ry;
+    ctx.save();
+    ctx.translate(bx, by);
+    ctx.scale(1, ry / rx);
+    const bg = ctx.createRadialGradient(0, 0, 0, 0, 0, rx);
+    bg.addColorStop(0, withAlpha(blobColor, b.a));
+    bg.addColorStop(0.6, withAlpha(blobColor, b.a * 0.5));
+    bg.addColorStop(1, withAlpha(blobColor, 0));
+    ctx.fillStyle = bg;
+    ctx.beginPath();
+    ctx.arc(0, 0, rx, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  const mist = ctx.createLinearGradient(0, g.y1 + h * 0.62, 0, g.y2);
+  mist.addColorStop(0, withAlpha(blobColor, 0));
+  mist.addColorStop(1, withAlpha(blobColor, night ? 0.14 : 0.22));
+  ctx.fillStyle = mist;
+  ctx.fillRect(g.x1, g.y1 + h * 0.62, w, h * 0.38);
+}
+
 function drawExterior(ctx: CanvasRenderingContext2D, spec: ShellSpec, style: PhaseStyle): void {
   const g = glassRect(spec);
   const gh = g.y2 - g.y1;
@@ -356,19 +414,23 @@ function drawExterior(ctx: CanvasRenderingContext2D, spec: ShellSpec, style: Pha
   ctx.rect(g.x1, g.y1, g.x2 - g.x1, g.y2 - g.y1);
   ctx.clip();
 
-  drawSky(ctx, style, g, horizon);
-  if (spec.window.view === 'garden') {
-    drawGarden(ctx, style, g, horizon);
-  } else if (spec.window.view === 'town') {
-    drawTown(ctx, style, g, horizon);
+  if (spec.window.view === 'frosted') {
+    drawFrosted(ctx, style, g);
   } else {
-    drawHills(ctx, style, g, horizon);
-    drawGround(ctx, style, g, horizon);
-  }
+    drawSky(ctx, style, g, horizon);
+    if (spec.window.view === 'garden') {
+      drawGarden(ctx, style, g, horizon);
+    } else if (spec.window.view === 'town') {
+      drawTown(ctx, style, g, horizon);
+    } else {
+      drawHills(ctx, style, g, horizon);
+      drawGround(ctx, style, g, horizon);
+    }
 
-  if (style.id === 'noche') {
-    ctx.fillStyle = withAlpha('#0a1024', style.windowDim);
-    ctx.fillRect(g.x1, g.y1, g.x2 - g.x1, g.y2 - g.y1);
+    if (style.id === 'noche') {
+      ctx.fillStyle = withAlpha('#0a1024', style.windowDim);
+      ctx.fillRect(g.x1, g.y1, g.x2 - g.x1, g.y2 - g.y1);
+    }
   }
 
   const sheen = ctx.createLinearGradient(g.x1, g.y1, g.x2, g.y2);
