@@ -1,6 +1,6 @@
-export type RoomId = 'sala' | 'cocina' | 'habitacion' | 'vestidor' | 'bano';
+export type RoomId = 'sala' | 'cocina' | 'habitacion' | 'bano';
 
-export const ROOM_ORDER: RoomId[] = ['sala', 'cocina', 'habitacion', 'vestidor', 'bano'];
+export const ROOM_ORDER: RoomId[] = ['sala', 'cocina', 'habitacion', 'bano'];
 
 export interface Hotspot {
   id: string;
@@ -23,7 +23,6 @@ export interface Room {
   any: { x: number; height: number };
   petting: boolean;
   plate?: { x: number; y: number };
-  table?: { x: number; y: number; width: number };
   bed?: { x: number; y: number };
   bath?: BathSpots;
   hotspots: Hotspot[];
@@ -44,9 +43,8 @@ export const ROOMS: Record<RoomId, Room> = {
     floorY: 1298,
     any: { x: 1280, height: 640 },
     petting: false,
-    plate: { x: 1280, y: 1089 },
-    table: { x: 1280, y: 1310, width: 620 },
-    hotspots: [{ id: 'nevera', label: 'Nevera', x: 1695, y: 55, width: 425, height: 1185 }],
+    plate: { x: 1280, y: 1190 },
+    hotspots: [{ id: 'nevera', label: 'Nevera', x: 1625, y: 510, width: 270, height: 400 }],
   },
   habitacion: {
     id: 'habitacion',
@@ -54,16 +52,11 @@ export const ROOMS: Record<RoomId, Room> = {
     floorY: 1290,
     any: { x: 1280, height: 640 },
     petting: false,
-    bed: { x: 2220, y: 1220 },
-    hotspots: [{ id: 'cama', label: 'Cama', x: 1870, y: 640, width: 670, height: 650 }],
-  },
-  vestidor: {
-    id: 'vestidor',
-    name: 'Vestidor',
-    floorY: 1300,
-    any: { x: 1120, height: 640 },
-    petting: false,
-    hotspots: [{ id: 'armario', label: 'Armario', x: 1310, y: 60, width: 995, height: 1140 }],
+    bed: { x: 1920, y: 870 },
+    hotspots: [
+      { id: 'armario', label: 'Armario', x: 640, y: 450, width: 380, height: 460 },
+      { id: 'cama', label: 'Cama', x: 1535, y: 690, width: 735, height: 370 },
+    ],
   },
   bano: {
     id: 'bano',

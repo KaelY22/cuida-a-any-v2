@@ -113,7 +113,8 @@ export function mountDebugMenu(): void {
   function paintHour(): void {
     const hour = currentHour();
     hourSlider.value = String(hour);
-    hourValue.textContent = `${String(hour).padStart(2, '0')}:00 · ${dayPhase() === 'dia' ? 'día' : 'noche'}`;
+    const phaseLabel = dayPhase() === 'dia' ? 'día' : dayPhase();
+    hourValue.textContent = `${String(hour).padStart(2, '0')}:00 · ${phaseLabel}`;
     realButton.classList.toggle('is-active', getHourOverride() === null);
   }
   hourRow.append(hourSlider, hourValue, realButton);

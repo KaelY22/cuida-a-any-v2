@@ -71,7 +71,8 @@ function migrate(raw: unknown): GameState {
     if (base.stats[id] >= 100 && typeof base.fullUntil[id] !== 'number') base.fullUntil[id] = until;
     if (base.stats[id] < 100) delete base.fullUntil[id];
   }
-  if (typeof data.roomId === 'string' && data.roomId in ROOMS) base.roomId = data.roomId as RoomId;
+  if (data.roomId === 'vestidor') base.roomId = 'habitacion';
+  else if (typeof data.roomId === 'string' && data.roomId in ROOMS) base.roomId = data.roomId as RoomId;
   if (typeof data.asleep === 'boolean') base.asleep = data.asleep;
   if (typeof data.savedAt === 'number' && Number.isFinite(data.savedAt)) base.savedAt = data.savedAt;
   if (typeof data.background === 'string') base.background = data.background;

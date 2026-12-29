@@ -93,7 +93,6 @@ export const ROOM_SHELLS: Record<RoomId, ShellSpec> = {
       { from: 1.2, to: 1.4, top: 2.5, bottom: 0.03, folds: 3, hem: 'soft' },
     ],
   ),
-  vestidor: shellFor('vestidor', { x1: 0.45, x2: 1.85, y1: 1.05, y2: 2.4, mullions: [1.15], frame: 0.05 }, []),
   bano: {
     ...shellFor('bano', { x1: -0.42, x2: 0.38, y1: 1.72, y2: 2.52, mullions: [], frame: 0.05, view: 'frosted' }, []),
     floorKind: 'tile',

@@ -1,10 +1,13 @@
 import Phaser from 'phaser';
+import { hasForeground } from '../../backdrop';
 import { ROOMS, type Room, type RoomId } from '../../content/rooms';
-import { backdropClassName, watchDayPhase, type DayPhase } from '../../core/daynight';
+import { WORLD } from '../../content/theme';
+import { watchDayPhase, type DayPhase } from '../../core/daynight';
 import { on } from '../../core/events';
 import { getState, setAsleep, setRoom } from '../../core/state';
 import { openPantry } from '../../ui/pantry';
 import { openWardrobe } from '../../ui/wardrobe';
+import { ensureBackdropTextures, pruneBackdropTextures } from '../backdrop';
 import { Any, expressionFor, type AnyExpression } from '../entities/Any';
 import { Bathroom } from '../systems/bathroom';
 import { fitCamera, screenToWorld } from '../systems/camera';
@@ -13,8 +16,6 @@ import { Petting } from '../systems/petting';
 import { FoodPlate } from '../systems/plate';
 
 const HOTSPOT_TOLERANCE = 10;
-const TABLE_SOURCE_W = 1400;
-const TABLE_SOURCE_H = 682;
 const FADE_MS = 160;
 const FADE_IN_MS = 180;
 const FADE_COLOR = { r: 20, g: 16, b: 28 };
@@ -22,7 +23,8 @@ const FADE_COLOR = { r: 20, g: 16, b: 28 };
 export class RoomScene extends Phaser.Scene {
   private room!: Room;
   any!: Any;
-  private backdrop: HTMLElement | null = null;
+  private background!: Phaser.GameObjects.Image;
+  private foreground: Phaser.GameObjects.Image | null = null;
   private stopDayWatch: (() => void) | null = null;
   private foodPlate: FoodPlate | null = null;
   private bathroom: Bathroom | null = null;
@@ -31,7 +33,6 @@ export class RoomScene extends Phaser.Scene {
   private offs: Array<() => void> = [];
   private forcedFace: AnyExpression | null = null;
   private pointerActive = false;
-  private lastBackdropTransform = '';
   private transitioning = false;
 
   constructor() {
@@ -44,23 +45,17 @@ export class RoomScene extends Phaser.Scene {
     setRoom(this.room.id);
     this.transitioning = false;
     this.forcedFace = null;
-    this.lastBackdropTransform = '';
     this.offs = [];
+    this.foreground = null;
 
-    this.backdrop = document.getElementById('room-bg');
+    this.background = this.add.image(WORLD.width / 2, WORLD.height / 2, '__WHITE').setDepth(0);
+    if (hasForeground(this.room.id)) {
+      this.foreground = this.add.image(WORLD.width / 2, WORLD.height / 2, '__WHITE').setDepth(3);
+    }
     this.stopDayWatch = watchDayPhase((phase) => this.paintBackdrop(phase));
 
     fitCamera(this);
     this.any = new Any(this, this.room.any.x, this.room.floorY, this.room.any.height);
-    if (this.room.table) {
-      const table = this.room.table;
-      this.add.ellipse(table.x, table.y - 8, table.width * 0.76, table.width * 0.12, 0x3a2418, 0.16).setDepth(1);
-      this.add
-        .image(table.x, table.y, 'table')
-        .setOrigin(0.5, 1)
-        .setDisplaySize(table.width, (table.width * TABLE_SOURCE_H) / TABLE_SOURCE_W)
-        .setDepth(3);
-    }
     if (getState().asleep) {
       if (this.room.id === 'habitacion') this.any.setSleeping(true, this.room.bed);
       else this.any.setHidden(true);
@@ -79,7 +74,6 @@ export class RoomScene extends Phaser.Scene {
     this.buildHotspots();
     this.wireInput();
     this.wireEvents();
-    this.syncBackdrop();
 
     this.scale.on('resize', this.onResize, this);
     this.cameras.main.fadeIn(FADE_IN_MS, FADE_COLOR.r, FADE_COLOR.g, FADE_COLOR.b);
@@ -87,7 +81,6 @@ export class RoomScene extends Phaser.Scene {
   }
 
   update(time: number, delta: number): void {
-    this.syncBackdrop();
     this.bathroom?.update(time, delta);
   }
 
@@ -97,8 +90,10 @@ export class RoomScene extends Phaser.Scene {
   }
 
   private paintBackdrop(phase: DayPhase): void {
-    if (!this.backdrop) return;
-    this.backdrop.className = backdropClassName(this.room.id, phase);
+    const keys = ensureBackdropTextures(this, this.room.id, phase);
+    this.background.setTexture(keys.base);
+    if (this.foreground && keys.foreground) this.foreground.setTexture(keys.foreground);
+    pruneBackdropTextures(this);
   }
 
   private applyFace(): void {
@@ -111,21 +106,6 @@ export class RoomScene extends Phaser.Scene {
 
   private onResize(): void {
     fitCamera(this);
-    this.syncBackdrop();
-  }
-
-  private syncBackdrop(): void {
-    if (!this.backdrop) return;
-    const cam = this.cameras.main;
-    const z = cam.zoom;
-    const w = this.scale.width;
-    const h = this.scale.height;
-    const tx = w / 2 - z * (cam.scrollX + w / 2);
-    const ty = h / 2 - z * (cam.scrollY + h / 2);
-    const transform = `translate(${tx}px, ${ty}px) scale(${z})`;
-    if (transform === this.lastBackdropTransform) return;
-    this.lastBackdropTransform = transform;
-    this.backdrop.style.transform = transform;
   }
 
   private buildHotspots(): void {

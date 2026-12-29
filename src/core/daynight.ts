@@ -1,6 +1,4 @@
-import type { RoomId } from '../content/rooms';
-
-export type DayPhase = 'dia' | 'noche';
+export type DayPhase = 'dia' | 'tarde' | 'noche';
 
 let hourOverride: number | null = null;
 const watchers = new Set<() => void>();
@@ -11,7 +9,9 @@ export function currentHour(date: Date = new Date()): number {
 
 export function dayPhase(date: Date = new Date()): DayPhase {
   const hour = currentHour(date);
-  return hour >= 7 && hour < 19 ? 'dia' : 'noche';
+  if (hour >= 7 && hour < 16) return 'dia';
+  if (hour >= 16 && hour < 20) return 'tarde';
+  return 'noche';
 }
 
 export function getHourOverride(): number | null {
@@ -21,10 +21,6 @@ export function getHourOverride(): number | null {
 export function setTimeOverride(hour: number | null): void {
   hourOverride = hour === null ? null : Math.min(23, Math.max(0, Math.floor(hour)));
   for (const update of [...watchers]) update();
-}
-
-export function backdropClassName(roomId: RoomId, phase: DayPhase): string {
-  return `room-bg room-bg--${roomId} room-bg--${phase}`;
 }
 
 export function watchDayPhase(onChange: (phase: DayPhase) => void): () => void {
