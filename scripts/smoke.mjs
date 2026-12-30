@@ -346,13 +346,17 @@ const main = async () => {
     await cdp.move(anyPoint.x, anyPoint.y);
     check('cursor pointer sobre Any en sala', (await cdp.eval(`document.querySelector('canvas').style.cursor`)) === 'pointer');
 
-    const beforePan = await cdp.eval(`window.dev.camera().scrollY`);
+    const beforePan = await cdp.eval(`window.dev.camera()`);
     const panFrom = await cdp.eval(`window.dev.screen(420, 430)`);
-    await cdp.dragPath(panFrom, { x: panFrom.x, y: panFrom.y + 130 }, 10);
-    await cdp.release(panFrom.x, panFrom.y + 130);
+    await cdp.dragPath(panFrom, { x: panFrom.x + 60, y: panFrom.y + 130 }, 10);
+    await cdp.release(panFrom.x + 60, panFrom.y + 130);
     await sleep(600);
-    const afterPan = await cdp.eval(`window.dev.camera().scrollY`);
-    check('pan con mouse en desktop mueve la cámara', Math.abs(afterPan - beforePan) > 15, `${beforePan} → ${afterPan}`);
+    const afterPan = await cdp.eval(`window.dev.camera()`);
+    check(
+      'arrastrar el fondo en desktop no mueve la cámara en Y',
+      Math.abs(afterPan.scrollY - beforePan.scrollY) < 1 && Math.abs(afterPan.scrollX - beforePan.scrollX) < 1,
+      `${JSON.stringify(beforePan)} → ${JSON.stringify(afterPan)}`,
+    );
 
     log('cocina');
     await cdp.eval(`window.dev.room('cocina')`);
