@@ -84,6 +84,8 @@ export function drawBanoShellDecor(ctx: CanvasRenderingContext2D, spec: ShellSpe
   drawTileZone(ctx, cam, style, 1.04, 3.12, 0.16, 1.78, z);
   line(ctx, P(cam, -3.12, 1.84, z - 0.002), P(cam, -2.08, 1.84, z - 0.002), c(BAN.tileLine, style, 0.7), 2.4);
   line(ctx, P(cam, 1.04, 1.78, z - 0.002), P(cam, 3.12, 1.78, z - 0.002), c(BAN.tileLine, style, 0.7), 2.4);
+  line(ctx, P(cam, -2.08, 0.86, z - 0.002), P(cam, -2.08, 1.84, z - 0.002), c(BAN.tileLine, style, 0.7), 2.4);
+  line(ctx, P(cam, 1.04, 0.16, z - 0.002), P(cam, 1.04, 1.78, z - 0.002), c(BAN.tileLine, style, 0.7), 2.4);
 }
 
 function drawBanoMat(ctx: CanvasRenderingContext2D, cam: Camera, style: PhaseStyle): void {
@@ -112,7 +114,6 @@ function drawBanoMat(ctx: CanvasRenderingContext2D, cam: Camera, style: PhaseSty
 
 export function drawBanoFloor(ctx: CanvasRenderingContext2D, cam: Camera, style: PhaseStyle): void {
   drawBanoMat(ctx, cam, style);
-  floorShadow(ctx, cam, style, 0, 2.29, 0.48, 0.2, 0.15);
 }
 
 function drawBanoMirror(ctx: CanvasRenderingContext2D, cam: Camera, style: PhaseStyle): void {
@@ -201,11 +202,12 @@ function drawBanoVanity(ctx: CanvasRenderingContext2D, cam: Camera, style: Phase
   line(ctx, P(cam, x1 - 0.02, 0.87, z1 - 0.055), P(cam, x2 + 0.02, 0.87, z1 - 0.055), c(BAN.woodHi, style, 0.65), 2.2);
 
   const bx = -2.6;
-  const bz = 5.84;
+  const bz = 5.88;
   const by = 0.875;
   const rim = P(cam, bx, by, bz);
-  const rx = (cam.focal * 0.29) / bz;
+  const rx = (cam.focal * 0.21) / bz;
   const ry = rx * ((cam.eyeY - by) / bz);
+  const bowlD = rx * 0.62;
 
   const sh = ctx.createRadialGradient(rim[0], rim[1] + 10, 2, rim[0], rim[1] + 10, rx * 1.15);
   sh.addColorStop(0, c(PAL.shadow, style, 0.22));
@@ -219,14 +221,14 @@ function drawBanoVanity(ctx: CanvasRenderingContext2D, cam: Camera, style: Phase
   ctx.fill();
   ctx.restore();
 
-  const bowlGrad = ctx.createLinearGradient(0, rim[1], 0, rim[1] + 32);
+  const bowlGrad = ctx.createLinearGradient(0, rim[1], 0, rim[1] + bowlD);
   bowlGrad.addColorStop(0, c(BAN.porcelainHi, style));
   bowlGrad.addColorStop(0.55, c(BAN.porcelain, style));
   bowlGrad.addColorStop(1, c(BAN.porcelainShade, style));
   ctx.beginPath();
   ctx.moveTo(rim[0] - rx, rim[1]);
-  ctx.bezierCurveTo(rim[0] - rx, rim[1] + 25, rim[0] - rx * 0.62, rim[1] + 32, rim[0], rim[1] + 32);
-  ctx.bezierCurveTo(rim[0] + rx * 0.62, rim[1] + 32, rim[0] + rx, rim[1] + 25, rim[0] + rx, rim[1]);
+  ctx.bezierCurveTo(rim[0] - rx, rim[1] + bowlD * 0.78, rim[0] - rx * 0.62, rim[1] + bowlD, rim[0], rim[1] + bowlD);
+  ctx.bezierCurveTo(rim[0] + rx * 0.62, rim[1] + bowlD, rim[0] + rx, rim[1] + bowlD * 0.78, rim[0] + rx, rim[1]);
   ctx.closePath();
   ctx.fillStyle = bowlGrad;
   ctx.fill();
@@ -259,9 +261,9 @@ function drawBanoVanity(ctx: CanvasRenderingContext2D, cam: Camera, style: Phase
   ctx.fillStyle = c(BAN.metalLo, style, 0.8);
   ctx.fill();
 
-  const fb = P(cam, bx, 0.875, 6.07);
-  const ftop = P(cam, bx, 1.18, 6.07);
-  const ftip = P(cam, bx, 0.99, 5.88);
+  const fb = P(cam, bx, 0.875, 6.11);
+  const ftop = P(cam, bx, 1.18, 6.11);
+  const ftip = P(cam, bx, 0.99, 5.92);
   const spout = (): void => {
     ctx.beginPath();
     ctx.moveTo(fb[0], fb[1]);
@@ -291,9 +293,9 @@ function drawBanoVanity(ctx: CanvasRenderingContext2D, cam: Camera, style: Phase
   ctx.stroke();
 
   for (const hx of [bx - 0.16, bx + 0.16]) {
-    cyl(ctx, cam, style, { x: hx, z: 6.03, rTop: 0.026, rBot: 0.034, yTop: 1.0, yBot: 0.875, top: BAN.metalHi, side: BAN.metal, lw: OUT_S });
-    line(ctx, P(cam, hx, 1.0, 6.03), P(cam, hx, 1.02, 5.97), c(BAN.metal, style), 3.4);
-    line(ctx, P(cam, hx, 1.0, 6.03), P(cam, hx, 1.02, 5.97), c(BAN.metalHi, style, 0.6), 1.3);
+    cyl(ctx, cam, style, { x: hx, z: 6.07, rTop: 0.026, rBot: 0.034, yTop: 1.0, yBot: 0.875, top: BAN.metalHi, side: BAN.metal, lw: OUT_S });
+    line(ctx, P(cam, hx, 1.0, 6.07), P(cam, hx, 1.02, 6.01), c(BAN.metal, style), 3.4);
+    line(ctx, P(cam, hx, 1.0, 6.07), P(cam, hx, 1.02, 6.01), c(BAN.metalHi, style, 0.6), 1.3);
   }
 
   const sd = P(cam, -2.26, 0.882, 5.74);
@@ -600,12 +602,15 @@ function drawBanoTowel(ctx: CanvasRenderingContext2D, cam: Camera, style: PhaseS
   const yBot = 0.7;
   const yTop = 1.3;
   const wx = 3.02;
+  ctx.save();
+  ctx.filter = 'blur(7px)';
   drawPoly(ctx, [
     P(cam, 3.17, yBot - 0.06, z1 + 0.04),
     P(cam, 3.17, yTop - 0.04, z1 + 0.04),
     P(cam, 3.17, yTop - 0.04, z2 + 0.04),
     P(cam, 3.17, yBot - 0.06, z2 + 0.04),
-  ], c(PAL.shadow, style, 0.08), undefined);
+  ], c(PAL.shadow, style, 0.13), undefined);
+  ctx.restore();
   const rodA = P(cam, 3.08, 1.32, 3.94);
   const rodB = P(cam, 3.08, 1.32, 4.62);
   line(ctx, rodA, rodB, ln(style), 10);

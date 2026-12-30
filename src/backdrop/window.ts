@@ -163,11 +163,15 @@ function drawHills(ctx: CanvasRenderingContext2D, style: PhaseStyle, g: Rect, ho
     const ty = horizon - 22 - (i % 2) * 12;
     const tr = 20 + (i % 3) * 6;
     ctx.fillStyle = style.sky.hills[1];
-    ctx.beginPath();
-    ctx.arc(tx, ty - tr * 0.7, tr, 0, Math.PI * 2);
-    ctx.arc(tx - tr * 0.7, ty - tr * 0.2, tr * 0.75, 0, Math.PI * 2);
-    ctx.arc(tx + tr * 0.7, ty - tr * 0.25, tr * 0.8, 0, Math.PI * 2);
-    ctx.fill();
+    for (const [ax, ay, ar] of [
+      [tx, ty - tr * 0.7, tr],
+      [tx - tr * 0.7, ty - tr * 0.2, tr * 0.75],
+      [tx + tr * 0.7, ty - tr * 0.25, tr * 0.8],
+    ] as const) {
+      ctx.beginPath();
+      ctx.arc(ax, ay, ar, 0, Math.PI * 2);
+      ctx.fill();
+    }
   }
 
   ctx.fillStyle = withAlpha(style.sky.hills[1], 0.85);
@@ -201,20 +205,28 @@ function drawGarden(ctx: CanvasRenderingContext2D, style: PhaseStyle, g: Rect, h
   ctx.fillStyle = tinted('#8a6a4e', tint);
   ctx.fillRect(treeX - 4, treeY - 34, 8, 36);
   ctx.fillStyle = style.sky.hills[1];
-  ctx.beginPath();
-  ctx.arc(treeX, treeY - 52, 25, 0, Math.PI * 2);
-  ctx.arc(treeX - 19, treeY - 40, 18, 0, Math.PI * 2);
-  ctx.arc(treeX + 20, treeY - 42, 19, 0, Math.PI * 2);
-  ctx.fill();
+  for (const [ax, ay, ar] of [
+    [treeX, treeY - 52, 25],
+    [treeX - 19, treeY - 40, 18],
+    [treeX + 20, treeY - 42, 19],
+  ] as const) {
+    ctx.beginPath();
+    ctx.arc(ax, ay, ar, 0, Math.PI * 2);
+    ctx.fill();
+  }
 
   const bushCol = tinted('#9cb08d', tint);
   for (const [u, r] of [[0.14, 13], [0.34, 10], [0.51, 12], [0.9, 11]] as const) {
     const bx = g.x1 + w * u;
     ctx.fillStyle = bushCol;
-    ctx.beginPath();
-    ctx.arc(bx, horizon - 5, r, 0, Math.PI * 2);
-    ctx.arc(bx + r * 0.7, horizon - 1, r * 0.7, 0, Math.PI * 2);
-    ctx.fill();
+    for (const [ax, ay, ar] of [
+      [bx, horizon - 5, r],
+      [bx + r * 0.7, horizon - 1, r * 0.7],
+    ] as const) {
+      ctx.beginPath();
+      ctx.arc(ax, ay, ar, 0, Math.PI * 2);
+      ctx.fill();
+    }
   }
 
   const fenceTop = horizon - 12;
@@ -507,8 +519,11 @@ function drawWindowFrame(ctx: CanvasRenderingContext2D, spec: ShellSpec, style: 
   sillShadow.addColorStop(0, 'rgba(74,60,48,0.26)');
   sillShadow.addColorStop(0.45, 'rgba(74,60,48,0.1)');
   sillShadow.addColorStop(1, 'rgba(74,60,48,0)');
+  ctx.save();
+  ctx.filter = 'blur(8px)';
   ctx.fillStyle = sillShadow;
-  ctx.fillRect(r.x1 - 10, r.y2 + sillH, r.x2 - r.x1 + 20, 34);
+  ctx.fillRect(r.x1 - 4, r.y2 + sillH, r.x2 - r.x1 + 8, 34);
+  ctx.restore();
 }
 
 function drawCurtainRod(ctx: CanvasRenderingContext2D, spec: ShellSpec, style: PhaseStyle): void {

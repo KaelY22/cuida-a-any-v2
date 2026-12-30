@@ -89,8 +89,8 @@ export const ROOM_SHELLS: Record<RoomId, ShellSpec> = {
     'habitacion',
     { x1: 0.18, x2: 1.22, y1: 1.18, y2: 2.42, mullions: [0.7], frame: 0.05, view: 'town' },
     [
-      { from: 0.0, to: 0.2, top: 2.5, bottom: 0.03, folds: 3, hem: 'soft' },
-      { from: 1.2, to: 1.4, top: 2.5, bottom: 0.03, folds: 3, hem: 'soft' },
+      { from: -0.02, to: 0.24, top: 2.5, bottom: 0.03, folds: 3, hem: 'soft' },
+      { from: 1.16, to: 1.42, top: 2.5, bottom: 0.03, folds: 3, hem: 'soft' },
     ],
   ),
   bano: {

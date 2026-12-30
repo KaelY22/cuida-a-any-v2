@@ -468,7 +468,24 @@ function drawNightstand(ctx: CanvasRenderingContext2D, cam: Camera, style: Phase
   cyl(ctx, cam, style, { x: lx, z: lz, rTop: 0.062, rBot: 0.08, yTop: topY + 0.05, yBot: topY, top: HAB.woodHi, side: HAB.woodLo, lw: OUT_S });
   cyl(ctx, cam, style, { x: lx, z: lz, rTop: 0.026, rBot: 0.034, yTop: 0.9, yBot: topY + 0.045, top: PAL.oakLight, side: HAB.woodDeep, lw: OUT_S });
   cyl(ctx, cam, style, { x: lx, z: lz, rTop: 0.085, rBot: 0.15, yTop: 1.11, yBot: 0.88, top: HAB.shadeLo, side: HAB.shade, lw: OUT_S });
-  line(ctx, P(cam, lx - 0.15, 0.885, lz), P(cam, lx + 0.15, 0.885, lz), c(HAB.shadeLo, style, 0.75), 2.4);
+  const sp = P(cam, lx, 0.88, lz);
+  const srx = (cam.focal * 0.15) / lz;
+  const sry = srx * ((cam.eyeY - 0.88) / lz);
+  ctx.beginPath();
+  ctx.ellipse(sp[0], sp[1], srx, sry, 0, 0, Math.PI);
+  ctx.strokeStyle = c(HAB.shadeLo, style, 0.75);
+  ctx.lineWidth = 2.4;
+  ctx.stroke();
+  const tp = P(cam, lx, 1.11, lz);
+  const trx = (cam.focal * 0.085) / lz;
+  const tryy = trx * ((cam.eyeY - 1.11) / lz);
+  ctx.beginPath();
+  ctx.ellipse(tp[0], tp[1], trx * 0.78, Math.max(1, tryy * 0.78), 0, 0, Math.PI * 2);
+  ctx.fillStyle = c(HAB.shadeLo, style);
+  ctx.fill();
+  ctx.strokeStyle = ln(style, 0.5);
+  ctx.lineWidth = 1.6;
+  ctx.stroke();
 
   if (style.lampGlow.alpha > 0) {
     const gp = P(cam, lx, 0.99, lz);
@@ -628,7 +645,6 @@ export function drawHabitacionShellDecor(ctx: CanvasRenderingContext2D, spec: Sh
 
 export function drawHabitacionFloor(ctx: CanvasRenderingContext2D, cam: Camera, style: PhaseStyle): void {
   drawHabitacionRug(ctx, cam, style);
-  floorShadow(ctx, cam, style, 0, 2.29, 0.48, 0.2, 0.14);
 }
 
 export function drawHabitacionFurniture(ctx: CanvasRenderingContext2D, spec: ShellSpec, style: PhaseStyle): void {

@@ -179,10 +179,13 @@ function drawLeftUpperCabinet(ctx: CanvasRenderingContext2D, cam: Camera, style:
   const sg = ctx.createLinearGradient(0, sTop[1], 0, sBot[1]);
   sg.addColorStop(0, withAlpha(c(PAL.shadow, style), 0.14));
   sg.addColorStop(1, withAlpha(c(PAL.shadow, style), 0));
+  ctx.save();
+  ctx.filter = 'blur(7px)';
   ctx.beginPath();
   polyPath(ctx, shadow);
   ctx.fillStyle = sg;
   ctx.fill();
+  ctx.restore();
   const face = faceX(cam, xFront, y1, y2, z1, z2);
   drawRounded(ctx, face, c(KIT.cabinet, style), ln(style), OUT, 8);
   const near = faceZ(cam, xBack, xFront, y1, y2, z1);
@@ -255,7 +258,7 @@ function drawStove(ctx: CanvasRenderingContext2D, cam: Camera, style: PhaseStyle
   const topY = 0.93;
   floorShadow(ctx, cam, style, (x1 + x2) / 2, z1 + 0.1, 0.42, 0.22, 0.14);
   box3(ctx, cam, style, { x1, x2, y1: 0.07, y2: topY, z1, z2 }, { front: KIT.steel, top: KIT.steelHi, side: KIT.steelLo }, 7);
-  box3(ctx, cam, style, { x1: x1 + 0.03, x2: x2 - 0.03, y1: 0, y2: 0.08, z1: z1 + 0.06, z2 }, { front: KIT.steelDeep, top: KIT.steelDeep, side: KIT.steelDeep }, 2, OUT_S);
+  box3(ctx, cam, style, { x1: x1 + 0.02, x2: x2 + 0.02, y1: 0, y2: 0.08, z1: z1 + 0.06, z2 }, { front: KIT.steelDeep, top: KIT.steelDeep, side: KIT.steelDeep }, 2, OUT_S);
   const oven = faceZ(cam, x1 + 0.1, x2 - 0.1, 0.16, 0.66, z1 - 0.006);
   drawRounded(ctx, oven, c(KIT.oven, style), ln(style), 3, 10);
   const glass = faceZ(cam, x1 + 0.16, x2 - 0.16, 0.23, 0.58, z1 - 0.012);
@@ -336,12 +339,17 @@ function drawSink(ctx: CanvasRenderingContext2D, cam: Camera, style: PhaseStyle)
   const cx1 = -1.22;
   const cx2 = -0.2;
   const cz1 = 5.68;
-  const y = 0.932;
-  const rim = faceZ(cam, cx1, cx2, y, y + 0.012, cz1);
-  const basin = faceZ(cam, cx1 + 0.06, cx2 - 0.06, y + 0.004, y + 0.01, cz1 + 0.06);
-  drawPoly(ctx, rim, c(KIT.steelHi, style), ln(style), OUT_S);
-  drawPoly(ctx, basin, c(KIT.steelLo, style, 0.7), ln(style, 0.55), OUT_S);
-  const drain = P(cam, -0.71, y + 0.011, 5.86);
+  const y = 0.936;
+  const sinkQuad = (a: number, b: number, z0: number, z1: number, yy: number) => [
+    P(cam, a, yy, z0),
+    P(cam, b, yy, z0),
+    P(cam, b, yy, z1),
+    P(cam, a, yy, z1),
+  ];
+  drawRounded(ctx, sinkQuad(cx1, cx2, cz1, cz1 + 0.3, y), c(KIT.steelHi, style), ln(style), OUT_S, 8);
+  drawRounded(ctx, sinkQuad(cx1 + 0.06, cx2 - 0.06, cz1 + 0.07, cz1 + 0.26, y - 0.002), c(KIT.steelLo, style), ln(style, 0.5), 2, 6);
+  drawRounded(ctx, sinkQuad(cx1 + 0.12, cx2 - 0.12, cz1 + 0.12, cz1 + 0.22, y - 0.003), c(KIT.steelDeep, style, 0.45), undefined, 0, 5);
+  const drain = P(cam, -0.71, y + 0.001, 5.83);
   ctx.beginPath();
   ctx.ellipse(drain[0], drain[1], 9, 4, 0, 0, Math.PI * 2);
   ctx.fillStyle = c(KIT.steelDeep, style, 0.8);
@@ -417,6 +425,16 @@ function drawCounterDetails(ctx: CanvasRenderingContext2D, cam: Camera, style: P
   const top = 0.935;
   const plateX = 0.34;
   const plateZ = 5.82;
+  const contact = (x: number, z: number, r: number, y: number): void => {
+    const p = P(cam, x, y, z);
+    const rx = (cam.focal * r) / z;
+    const ry = Math.max(1.2, (rx * (cam.eyeY - y)) / z);
+    ctx.beginPath();
+    ctx.ellipse(p[0], p[1] + 1, rx, ry, 0, 0, Math.PI * 2);
+    ctx.fillStyle = c(PAL.shadow, style, 0.16);
+    ctx.fill();
+  };
+  contact(plateX, plateZ, 0.165, top);
   for (let i = 0; i < 3; i++) {
     cyl(ctx, cam, style, {
       x: plateX,
@@ -430,6 +448,7 @@ function drawCounterDetails(ctx: CanvasRenderingContext2D, cam: Camera, style: P
       lw: OUT_S,
     });
   }
+  contact(0.62, 5.72, 0.07, top);
   cyl(ctx, cam, style, { x: 0.62, z: 5.72, rTop: 0.055, rBot: 0.048, yTop: top + 0.095, yBot: top, top: PAL.paper, side: PAL.pillow, lw: OUT_S });
   const mug = P(cam, 0.62, top + 0.095, 5.72);
   const mugRx = (cam.focal * 0.055) / 5.72;
@@ -441,9 +460,11 @@ function drawCounterDetails(ctx: CanvasRenderingContext2D, cam: Camera, style: P
   ctx.strokeStyle = c(PAL.pillow, style);
   ctx.lineWidth = 4;
   ctx.stroke();
+  contact(-0.85, 5.7, 0.06, top);
   cyl(ctx, cam, style, { x: -0.85, z: 5.7, rTop: 0.032, rBot: 0.038, yTop: top + 0.14, yBot: top, top: PAL.paper, side: PAL.sage, lw: OUT_S });
   box3(ctx, cam, style, { x1: -0.885, x2: -0.815, y1: top + 0.14, y2: top + 0.17, z1: 5.745, z2: 5.765 }, { front: KIT.handle, top: KIT.handleHi, side: KIT.handle }, 2, OUT_S);
   for (const [jx, jz, jr, jh, col] of [[-2.92, 4.32, 0.075, 0.19, PAL.sage], [-2.92, 4.6, 0.065, 0.15, PAL.pillow]] as const) {
+    contact(jx, jz, jr * 1.5, 0.94);
     cyl(ctx, cam, style, { x: jx, z: jz, rTop: jr, rBot: jr * 0.94, yTop: 0.94 + jh, yBot: 0.94, top: PAL.paper, side: col, lw: 2 });
     cyl(ctx, cam, style, { x: jx, z: jz, rTop: jr * 0.8, rBot: jr * 0.8, yTop: 0.94 + jh + 0.035, yBot: 0.94 + jh, top: KIT.handleHi, side: KIT.handle, lw: 2 });
   }
@@ -512,7 +533,6 @@ export function drawCocinaShellDecor(ctx: CanvasRenderingContext2D, spec: ShellS
 
 export function drawCocinaFloor(ctx: CanvasRenderingContext2D, cam: Camera, style: PhaseStyle): void {
   drawCocinaRug(ctx, cam, style);
-  floorShadow(ctx, cam, style, 0, 2.29, 0.44, 0.16, 0.18);
 }
 
 export function drawCocinaFurniture(ctx: CanvasRenderingContext2D, spec: ShellSpec, style: PhaseStyle): void {
