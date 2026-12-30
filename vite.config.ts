@@ -59,12 +59,19 @@ self.addEventListener('fetch', (event) => {
   if (request.mode === 'navigate') {
     event.respondWith(
       fetch(request)
-        .then((response) => {
-          const copy = response.clone();
-          caches.open(CACHE).then((cache) => cache.put('./index.html', copy));
-          return response;
+        .then(async (response) => {
+          let clean = response;
+          if (response.redirected) {
+            clean = new Response(await response.arrayBuffer(), {
+              status: response.status,
+              statusText: response.statusText,
+              headers: response.headers,
+            });
+          }
+          caches.open(CACHE).then((cache) => cache.put('./', clean.clone()));
+          return clean;
         })
-        .catch(() => caches.match('./index.html').then((cached) => cached || caches.match('./'))),
+        .catch(() => caches.match('./')),
     );
     return;
   }

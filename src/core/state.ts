@@ -157,6 +157,16 @@ export function isSaveEnabled(): boolean {
   return saveEnabled;
 }
 
+let saveGate: (() => boolean) | null = null;
+
+export function setSaveGate(gate: (() => boolean) | null): void {
+  saveGate = gate;
+}
+
+function gateAllowsSave(): boolean {
+  return saveGate ? saveGate() : true;
+}
+
 export function setSaveEnabled(enabled: boolean): void {
   saveEnabled = enabled;
   if (!enabled) clearPendingSave();
@@ -312,7 +322,7 @@ export function resetSave(): void {
     saveEnabled = false;
   }
   state = fresh();
-  saveEnabled = true;
+  saveEnabled = gateAllowsSave();
   lastWriteAt = 0;
 }
 
@@ -333,11 +343,13 @@ export function importSave(text: string): ImportResult {
   const result = migrateSave(parsed);
   if (result.future) return { ok: false, error: 'La partida es de una versión más nueva del juego.' };
   state = result.state;
-  saveEnabled = true;
+  saveEnabled = gateAllowsSave();
   writeSave();
   emit('stats:changed', { ...state.stats });
   emit('any:slept', state.asleep);
   emit('settings:changed', { ...state.settings });
+  emit('background:changed', state.background);
+  emit('room:go', state.roomId);
   return { ok: true };
 }
 

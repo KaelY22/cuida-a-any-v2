@@ -1,6 +1,6 @@
 import { emit } from '../core/events';
 import { getState, setAsleep } from '../core/state';
-import { togglePantry } from './pantry';
+import { isPantryOpen, togglePantry } from './pantry';
 import { neighborRoom } from './roomNav';
 import { toggleStatsPanel } from './statsPanel';
 
@@ -8,10 +8,17 @@ function anySheetOpen(): boolean {
   return document.querySelector('.sheet.is-open') !== null;
 }
 
+function blockedByOverlay(): boolean {
+  if (document.querySelector('.onboarding')) return true;
+  const lock = document.querySelector('.tab-lock');
+  return lock instanceof HTMLElement && !lock.hidden;
+}
+
 export function mountShortcuts(): void {
   window.addEventListener('keydown', (event) => {
     if (event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;
     if (document.documentElement.classList.contains('is-transitioning')) return;
+    if (blockedByOverlay()) return;
     const target = event.target as HTMLElement | null;
     if (target && ['INPUT', 'SELECT', 'TEXTAREA'].includes(target.tagName)) return;
     const key = event.key.toLowerCase();
@@ -21,7 +28,7 @@ export function mountShortcuts(): void {
       return;
     }
     if (key === 'r') {
-      if (getState().roomId === 'cocina') {
+      if (getState().roomId === 'cocina' && (!anySheetOpen() || isPantryOpen())) {
         event.preventDefault();
         togglePantry();
       }

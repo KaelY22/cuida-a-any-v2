@@ -161,8 +161,10 @@ function mountDataSection(body: HTMLElement): void {
     const link = document.createElement('a');
     link.href = url;
     link.download = `cuida-a-any-${new Date().toISOString().slice(0, 10)}.json`;
+    document.body.append(link);
     link.click();
-    URL.revokeObjectURL(url);
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
     setStatus('Partida exportada.');
   });
 

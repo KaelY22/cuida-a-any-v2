@@ -57,6 +57,10 @@ export function openPantry(): void {
   showPantry(pantrySheet);
 }
 
+export function isPantryOpen(): boolean {
+  return !!pantrySheet && pantrySheet.isOpen();
+}
+
 export function togglePantry(): void {
   if (!pantrySheet) return;
   if (pantrySheet.isOpen()) pantrySheet.close();

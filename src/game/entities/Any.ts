@@ -187,6 +187,7 @@ export class Any {
   destroy(): void {
     this.destroyed = true;
     this.eating = false;
+    for (const timer of this.eatTimers) timer.remove();
     this.eatTimers = [];
     this.killTween(this.breathTween);
     this.breathTween = null;
@@ -252,7 +253,11 @@ export class Any {
   }
 
   private later(fn: () => void, delay: number): void {
-    this.eatTimers.push(this.scene.time.delayedCall(delay, fn));
+    this.eatTimers.push(
+      this.scene.time.delayedCall(delay, () => {
+        if (!this.destroyed) fn();
+      }),
+    );
   }
 
   private stopEating(): void {

@@ -1,4 +1,4 @@
-import { setSaveEnabled } from './state';
+import { setSaveEnabled, setSaveGate } from './state';
 
 const LOCK_KEY = 'any2_tab';
 export const LOCK_TTL_MS = 6000;
@@ -76,12 +76,15 @@ export function claimTab(): boolean {
 }
 
 export function takeOver(): void {
+  owned = false;
+  setSaveEnabled(false);
   removeLock(true);
   window.location.reload();
 }
 
 export function startTabLock(onBlocked: () => void): boolean {
   blocked = onBlocked;
+  setSaveGate(() => owned);
   const got = claimTab();
   if (!got) {
     owned = false;
@@ -91,7 +94,7 @@ export function startTabLock(onBlocked: () => void): boolean {
     if (event.key !== LOCK_KEY) return;
     if (!owned) return;
     const lock = readLock();
-    if (lock && lock.id !== tabId) loseOwnership();
+    if (!lock || lock.id !== tabId) loseOwnership();
   });
   window.setInterval(heartbeat, HEARTBEAT_MS);
   window.addEventListener('pagehide', () => {

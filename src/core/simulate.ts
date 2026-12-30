@@ -1,5 +1,5 @@
 import { STAT_IDS, type Stats } from '../content/stats';
-import { getState, setAsleep, setStats } from './state';
+import { getState, saveGame, setAsleep, setStats } from './state';
 
 export const PER_MIN: Stats = {
   hambre: 1,
@@ -66,8 +66,11 @@ export function decay(minutes: number, asleep: boolean): void {
 export function applyOffline(): void {
   const state = getState();
   const minutes = Math.min(Math.max((Date.now() - state.savedAt) / 60000, 0), MAX_OFFLINE_MINUTES);
-  decay(minutes, state.asleep);
-  if (state.asleep && state.stats.sueno >= 100) setAsleep(false);
+  if (minutes > 0) {
+    decay(minutes, state.asleep);
+    if (state.asleep && state.stats.sueno >= 100) setAsleep(false);
+    saveGame(true);
+  }
 }
 
 let lastTick = Date.now();

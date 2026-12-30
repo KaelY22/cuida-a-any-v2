@@ -216,7 +216,7 @@ export class RoomScene extends Phaser.Scene {
       this.pan.move(pointer);
     });
 
-    this.input.on('pointerup', (pointer: Phaser.Input.Pointer) => {
+    const release = (pointer: Phaser.Input.Pointer): void => {
       if (!this.pointerActive) return;
       this.pointerActive = false;
       if (this.bathroom?.isBusy()) {
@@ -230,6 +230,17 @@ export class RoomScene extends Phaser.Scene {
       }
       this.petting.end();
       this.pan.end(pointer);
+    };
+
+    this.input.on('pointerup', release);
+    this.input.on('pointerupoutside', release);
+    this.input.on('gameout', () => {
+      if (!this.pointerActive) return;
+      this.pointerActive = false;
+      this.foodPlate?.cancelDrag();
+      this.bathroom?.cancel();
+      this.pan.cancel();
+      this.petting.cancel();
     });
   }
 
@@ -277,6 +288,8 @@ export class RoomScene extends Phaser.Scene {
     this.input.off('pointerdown');
     this.input.off('pointermove');
     this.input.off('pointerup');
+    this.input.off('pointerupoutside');
+    this.input.off('gameout');
     for (const off of this.offs) off();
     this.offs = [];
     this.pan.cancel();
