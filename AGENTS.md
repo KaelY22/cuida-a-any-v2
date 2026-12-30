@@ -1,6 +1,6 @@
 # CUIDA A ANY v2
 
-Any's virtual pet, from-scratch rewrite (Phaser 3 + TS strict + Vite). Public repo `KaelY22/cuida-a-any-v2`.
+Any's virtual pet, from-scratch rewrite (Phaser 3 + TS strict + Vite). Public repo `KaelY22/cuida-a-any-v2`. Master plan, phases and decisions log: `PLAN.md`.
 **Deployed on Cloudflare Pages**: reuses the v1 Pages project `cuida-a-any` → https://cuida-a-any.pages.dev (production branch `main`, deploy with `wrangler pages deploy dist --project-name cuida-a-any`; no Worker/Functions/D1). Still beta. v1 (`KaelY22/cuida-a-any`, archived) is asset source and reference only, no v1 code.
 
 ## RULES
