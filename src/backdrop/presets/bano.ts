@@ -119,7 +119,7 @@ export function drawBanoFloor(ctx: CanvasRenderingContext2D, cam: Camera, style:
 function drawBanoMirror(ctx: CanvasRenderingContext2D, cam: Camera, style: PhaseStyle): void {
   const x1 = -2.94;
   const x2 = -2.26;
-  const y1 = 1.06;
+  const y1 = 1.2;
   const y2 = 2.06;
   const z = 6.17;
   drawRounded(ctx, faceZ(cam, x1, x2, y1, y2, z), c(BAN.wood, style), ln(style), OUT, 10);
@@ -203,102 +203,93 @@ function drawBanoVanity(ctx: CanvasRenderingContext2D, cam: Camera, style: Phase
 
   const bx = -2.6;
   const bz = 5.88;
-  const by = 0.875;
-  const rim = P(cam, bx, by, bz);
-  const rx = (cam.focal * 0.21) / bz;
-  const ry = rx * ((cam.eyeY - by) / bz);
-  const bowlD = rx * 0.62;
-
-  const sh = ctx.createRadialGradient(rim[0], rim[1] + 10, 2, rim[0], rim[1] + 10, rx * 1.15);
-  sh.addColorStop(0, c(PAL.shadow, style, 0.22));
-  sh.addColorStop(1, c(PAL.shadow, style, 0));
+  const top = 0.875;
+  const bsh = P(cam, bx, top, bz);
+  const bshRx = (cam.focal * 0.16) / bz;
+  const bg = ctx.createRadialGradient(0, 0, 2, 0, 0, bshRx);
+  bg.addColorStop(0, c(PAL.shadow, style, 0.24));
+  bg.addColorStop(1, c(PAL.shadow, style, 0));
   ctx.save();
-  ctx.translate(rim[0], rim[1] + 10);
-  ctx.scale(1, 0.36);
-  ctx.fillStyle = sh;
+  ctx.translate(bsh[0], bsh[1] + 1);
+  ctx.scale(1, 0.34);
+  ctx.fillStyle = bg;
   ctx.beginPath();
-  ctx.arc(0, 0, rx * 1.15, 0, Math.PI * 2);
+  ctx.arc(0, 0, bshRx, 0, Math.PI * 2);
   ctx.fill();
   ctx.restore();
 
-  const bowlGrad = ctx.createLinearGradient(0, rim[1], 0, rim[1] + bowlD);
-  bowlGrad.addColorStop(0, c(BAN.porcelainHi, style));
-  bowlGrad.addColorStop(0.55, c(BAN.porcelain, style));
-  bowlGrad.addColorStop(1, c(BAN.porcelainShade, style));
+  const fb = P(cam, bx, top, 6.1);
   ctx.beginPath();
-  ctx.moveTo(rim[0] - rx, rim[1]);
-  ctx.bezierCurveTo(rim[0] - rx, rim[1] + bowlD * 0.78, rim[0] - rx * 0.62, rim[1] + bowlD, rim[0], rim[1] + bowlD);
-  ctx.bezierCurveTo(rim[0] + rx * 0.62, rim[1] + bowlD, rim[0] + rx, rim[1] + bowlD * 0.78, rim[0] + rx, rim[1]);
-  ctx.closePath();
-  ctx.fillStyle = bowlGrad;
-  ctx.fill();
-  ctx.strokeStyle = ln(style);
-  ctx.lineWidth = OUT;
-  ctx.lineJoin = 'round';
-  ctx.stroke();
-
-  ctx.beginPath();
-  ctx.ellipse(rim[0], rim[1], rx, ry, 0, 0, Math.PI * 2);
-  ctx.fillStyle = c(BAN.porcelainHi, style);
-  ctx.fill();
-  ctx.strokeStyle = ln(style);
-  ctx.lineWidth = OUT;
-  ctx.stroke();
-
-  const innerGrad = ctx.createLinearGradient(0, rim[1] - ry, 0, rim[1] + ry + 2);
-  innerGrad.addColorStop(0, c(BAN.porcelainShade, style));
-  innerGrad.addColorStop(0.5, c(BAN.porcelainLo, style));
-  innerGrad.addColorStop(1, c(BAN.porcelain, style));
-  ctx.beginPath();
-  ctx.ellipse(rim[0], rim[1] + 1, rx * 0.77, Math.max(2.4, ry * 0.78), 0, 0, Math.PI * 2);
-  ctx.fillStyle = innerGrad;
-  ctx.fill();
-  ctx.strokeStyle = ln(style, 0.55);
-  ctx.lineWidth = 2.2;
-  ctx.stroke();
-  ctx.beginPath();
-  ctx.ellipse(rim[0] - rx * 0.14, rim[1] + 1, rx * 0.2, Math.max(1.2, ry * 0.24), 0, 0, Math.PI * 2);
-  ctx.fillStyle = c(BAN.metalLo, style, 0.8);
-  ctx.fill();
-
-  const fb = P(cam, bx, 0.875, 6.11);
-  const ftop = P(cam, bx, 1.18, 6.11);
-  const ftip = P(cam, bx, 0.99, 5.92);
-  const spout = (): void => {
-    ctx.beginPath();
-    ctx.moveTo(fb[0], fb[1]);
-    ctx.lineTo(ftop[0], ftop[1]);
-    ctx.bezierCurveTo(ftop[0], ftop[1] - 6, ftip[0], ftip[1] - 10, ftip[0], ftip[1]);
-  };
-  ctx.lineCap = 'round';
-  ctx.lineJoin = 'round';
-  spout();
-  ctx.strokeStyle = ln(style);
-  ctx.lineWidth = 12;
-  ctx.stroke();
-  spout();
-  ctx.strokeStyle = c(BAN.metal, style);
-  ctx.lineWidth = 7.5;
-  ctx.stroke();
-  spout();
-  ctx.strokeStyle = c(BAN.metalHi, style, 0.65);
-  ctx.lineWidth = 2.4;
-  ctx.stroke();
-  ctx.beginPath();
-  ctx.ellipse(fb[0], fb[1], 10, 3.4, 0, 0, Math.PI * 2);
+  ctx.ellipse(fb[0], fb[1], 9, 3, 0, 0, Math.PI * 2);
   ctx.fillStyle = c(BAN.metalHi, style);
   ctx.fill();
   ctx.strokeStyle = ln(style);
   ctx.lineWidth = 2.2;
   ctx.stroke();
 
-  for (const hx of [bx - 0.16, bx + 0.16]) {
-    cyl(ctx, cam, style, { x: hx, z: 6.07, rTop: 0.026, rBot: 0.034, yTop: 1.0, yBot: 0.875, top: BAN.metalHi, side: BAN.metal, lw: OUT_S });
-    line(ctx, P(cam, hx, 1.0, 6.07), P(cam, hx, 1.02, 6.01), c(BAN.metal, style), 3.4);
-    line(ctx, P(cam, hx, 1.0, 6.07), P(cam, hx, 1.02, 6.01), c(BAN.metalHi, style, 0.6), 1.3);
+  cyl(ctx, cam, style, {
+    x: bx,
+    z: bz,
+    rTop: 0.17,
+    rBot: 0.095,
+    yTop: 1.0,
+    yBot: top,
+    top: BAN.porcelainHi,
+    side: BAN.porcelain,
+    lw: OUT,
+  });
+  const rim = P(cam, bx, 1.0, bz);
+  const rx = (cam.focal * 0.17) / bz;
+  const ry = Math.max(1.4, (rx * (cam.eyeY - 1.0)) / bz);
+  const innerGrad = ctx.createLinearGradient(0, rim[1] - ry, 0, rim[1] + ry);
+  innerGrad.addColorStop(0, c(BAN.porcelainShade, style));
+  innerGrad.addColorStop(0.55, c(BAN.porcelainLo, style));
+  innerGrad.addColorStop(1, c(BAN.porcelain, style));
+  ctx.beginPath();
+  ctx.ellipse(rim[0], rim[1], rx * 0.8, Math.max(1.2, ry * 0.8), 0, 0, Math.PI * 2);
+  ctx.fillStyle = innerGrad;
+  ctx.fill();
+  ctx.strokeStyle = ln(style, 0.55);
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.ellipse(rim[0] - rx * 0.08, rim[1] + 0.3, rx * 0.18, Math.max(0.8, ry * 0.2), 0, 0, Math.PI * 2);
+  ctx.fillStyle = c(BAN.metalLo, style, 0.8);
+  ctx.fill();
+
+  const ftop = P(cam, bx, 1.14, 6.1);
+  const ftip = P(cam, bx, 1.03, 5.96);
+  const spout = (): void => {
+    ctx.beginPath();
+    ctx.moveTo(fb[0], fb[1]);
+    ctx.lineTo(ftop[0], ftop[1]);
+    ctx.bezierCurveTo(ftop[0], ftop[1] - 5, ftip[0], ftip[1] - 9, ftip[0], ftip[1]);
+  };
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  spout();
+  ctx.strokeStyle = ln(style);
+  ctx.lineWidth = 11;
+  ctx.stroke();
+  spout();
+  ctx.strokeStyle = c(BAN.metal, style);
+  ctx.lineWidth = 7;
+  ctx.stroke();
+  spout();
+  ctx.strokeStyle = c(BAN.metalHi, style, 0.65);
+  ctx.lineWidth = 2.2;
+  ctx.stroke();
+
+  for (const hx of [bx - 0.3, bx + 0.3]) {
+    const dir = hx < bx ? -1 : 1;
+    cyl(ctx, cam, style, { x: hx, z: 5.9, rTop: 0.026, rBot: 0.032, yTop: 0.925, yBot: top, top: BAN.metalHi, side: BAN.metal, lw: OUT_S });
+    const kp = P(cam, hx, 0.93, 5.9);
+    const lp = P(cam, hx + dir * 0.06, 0.95, 5.9);
+    line(ctx, kp, lp, c(BAN.metal, style), 4.4);
+    line(ctx, kp, lp, c(BAN.metalHi, style, 0.7), 1.8);
   }
 
-  const sd = P(cam, -2.26, 0.882, 5.74);
+  const sd = P(cam, -2.95, 0.88, 5.66);
   ctx.beginPath();
   ctx.ellipse(sd[0], sd[1], 15, 4.2, 0, 0, Math.PI * 2);
   ctx.fillStyle = c(BAN.porcelainHi, style);
@@ -318,57 +309,67 @@ function drawBanoVanity(ctx: CanvasRenderingContext2D, cam: Camera, style: Phase
 
 function drawToilet(ctx: CanvasRenderingContext2D, cam: Camera, style: PhaseStyle): void {
   const cx = -1.55;
-  floorShadow(ctx, cam, style, cx, 5.8, 0.42, 0.34, 0.2);
+  floorShadow(ctx, cam, style, cx, 5.78, 0.4, 0.32, 0.2);
   floorShadow(ctx, cam, style, cx, 5.58, 0.3, 0.22, 0.16);
-  box3(
-    ctx, cam, style,
-    { x1: cx - 0.31, x2: cx + 0.31, y1: 0.44, y2: 1.1, z1: 5.97, z2: 6.14 },
-    { front: BAN.porcelain, top: BAN.porcelainHi, side: BAN.porcelainLo },
-    10, OUT,
-  );
-  box3(
-    ctx, cam, style,
-    { x1: cx - 0.33, x2: cx + 0.33, y1: 1.1, y2: 1.145, z1: 5.95, z2: 6.16 },
-    { front: BAN.porcelainHi, top: BAN.porcelainHi, side: BAN.porcelainLo },
-    5, OUT,
-  );
-  drawRounded(ctx, faceZ(cam, cx - 0.25, cx + 0.25, 0.51, 1.01, 5.96), c(BAN.porcelainHi, style, 0.35), ln(style, 0.35), 2.2, 8);
-  const flush = P(cam, cx, 1.148, 6.05);
+
+  const tx1 = cx - 0.22;
+  const tx2 = cx + 0.22;
+  const ty1 = 0.42;
+  const ty2 = 0.82;
+  const tz1 = 5.98;
+  const tz2 = 6.14;
+  drawPoly(ctx, faceX(cam, tx2, ty1, ty2, tz1, tz2), c(BAN.porcelainLo, style), ln(style), OUT_S);
+  drawRounded(ctx, faceZ(cam, tx1, tx2, ty1, ty2, tz1), c(BAN.porcelain, style), ln(style), OUT, 12);
+  drawRounded(ctx, faceZ(cam, tx1 + 0.045, tx2 - 0.045, ty1 + 0.08, ty2 - 0.07, tz1 - 0.012), c(BAN.porcelainHi, style, 0.4), ln(style, 0.35), 2.2, 8);
+  box3(ctx, cam, style, { x1: tx1 - 0.02, x2: tx2 + 0.02, y1: ty2, y2: ty2 + 0.04, z1: tz1 - 0.02, z2: tz2 + 0.015 }, { front: BAN.porcelainHi, top: BAN.porcelainHi, side: BAN.porcelainLo }, 0, OUT);
+  const flush = P(cam, cx, ty2 + 0.044, 6.06);
   ctx.beginPath();
-  ctx.ellipse(flush[0], flush[1], 14, 4.4, 0, 0, Math.PI * 2);
+  ctx.ellipse(flush[0], flush[1], 12, 3.6, 0, 0, Math.PI * 2);
   ctx.fillStyle = c(BAN.metalHi, style);
   ctx.fill();
   ctx.strokeStyle = ln(style, 0.75);
   ctx.lineWidth = 2.2;
   ctx.stroke();
   ctx.beginPath();
-  ctx.ellipse(flush[0], flush[1] - 0.5, 7.5, 2.3, 0, 0, Math.PI * 2);
+  ctx.ellipse(flush[0], flush[1] - 0.5, 6.5, 2, 0, 0, Math.PI * 2);
   ctx.strokeStyle = c(BAN.metalLo, style, 0.8);
   ctx.lineWidth = 1.8;
   ctx.stroke();
 
-  const ped = [
-    P(cam, cx - 0.14, 0.02, 5.62),
-    P(cam, cx + 0.14, 0.02, 5.62),
-    P(cam, cx + 0.22, 0.45, 5.7),
-    P(cam, cx - 0.22, 0.45, 5.7),
-  ] as Pt[];
-  const pedGrad = ctx.createLinearGradient(0, ped[2]![1], 0, ped[0]![1]);
+  const bz = 5.72;
+  const pedA = P(cam, cx - 0.19, 0.4, bz - 0.02);
+  const pedB = P(cam, cx + 0.19, 0.4, bz - 0.02);
+  const pedC = P(cam, cx + 0.145, 0.02, bz - 0.1);
+  const pedD = P(cam, cx - 0.145, 0.02, bz - 0.1);
+  const pedH = pedD[1] - pedA[1];
+  const pedGrad = ctx.createLinearGradient(0, pedA[1], 0, pedD[1]);
   pedGrad.addColorStop(0, c(BAN.porcelain, style));
   pedGrad.addColorStop(1, c(BAN.porcelainShade, style));
-  drawRounded(ctx, ped, pedGrad, ln(style), OUT, 10);
+  ctx.beginPath();
+  ctx.moveTo(pedA[0], pedA[1]);
+  ctx.lineTo(pedB[0], pedB[1]);
+  ctx.bezierCurveTo(pedB[0] + 4, pedB[1] + pedH * 0.34, pedC[0] + 4, pedC[1] - pedH * 0.3, pedC[0], pedC[1]);
+  ctx.quadraticCurveTo((pedC[0] + pedD[0]) / 2, pedC[1] + 4, pedD[0], pedD[1]);
+  ctx.bezierCurveTo(pedD[0] - 4, pedD[1] - pedH * 0.3, pedA[0] - 4, pedA[1] + pedH * 0.34, pedA[0], pedA[1]);
+  ctx.closePath();
+  ctx.fillStyle = pedGrad;
+  ctx.fill();
+  ctx.strokeStyle = ln(style);
+  ctx.lineWidth = OUT;
+  ctx.lineJoin = 'round';
+  ctx.stroke();
 
-  const rim = P(cam, cx, 0.58, 5.69);
-  const rx = (cam.focal * 0.29) / 5.69;
-  const ry = rx * ((cam.eyeY - 0.58) / 5.69);
-  const bowlGrad = ctx.createLinearGradient(0, rim[1], 0, rim[1] + 34);
-  bowlGrad.addColorStop(0, c(BAN.porcelainHi, style));
-  bowlGrad.addColorStop(0.45, c(BAN.porcelain, style));
+  const [rimX, rimY] = P(cam, cx, 0.455, bz);
+  const rx = (cam.focal * 0.31) / bz;
+  const bowlD = 26;
+  const bowlGrad = ctx.createLinearGradient(0, rimY, 0, rimY + bowlD);
+  bowlGrad.addColorStop(0, c(BAN.porcelain, style));
+  bowlGrad.addColorStop(0.5, c(BAN.porcelainHi, style));
   bowlGrad.addColorStop(1, c(BAN.porcelainShade, style));
   ctx.beginPath();
-  ctx.moveTo(rim[0] - rx, rim[1]);
-  ctx.bezierCurveTo(rim[0] - rx * 0.96, rim[1] + 26, rim[0] - rx * 0.56, rim[1] + 34, rim[0], rim[1] + 34);
-  ctx.bezierCurveTo(rim[0] + rx * 0.56, rim[1] + 34, rim[0] + rx * 0.96, rim[1] + 26, rim[0] + rx, rim[1]);
+  ctx.moveTo(rimX - rx, rimY);
+  ctx.bezierCurveTo(rimX - rx * 0.98, rimY + bowlD * 0.72, rimX - rx * 0.6, rimY + bowlD, rimX, rimY + bowlD);
+  ctx.bezierCurveTo(rimX + rx * 0.6, rimY + bowlD, rimX + rx * 0.98, rimY + bowlD * 0.72, rimX + rx, rimY);
   ctx.closePath();
   ctx.fillStyle = bowlGrad;
   ctx.fill();
@@ -377,26 +378,29 @@ function drawToilet(ctx: CanvasRenderingContext2D, cam: Camera, style: PhaseStyl
   ctx.lineJoin = 'round';
   ctx.stroke();
 
+  cyl(ctx, cam, style, {
+    x: cx,
+    z: bz,
+    rTop: 0.3,
+    rBot: 0.31,
+    yTop: 0.5,
+    yBot: 0.455,
+    top: BAN.porcelainHi,
+    side: BAN.porcelain,
+    lw: OUT,
+  });
+  const lid = P(cam, cx, 0.5, bz);
+  const lidRx = (cam.focal * 0.3) / bz;
+  const lidRy = lidRx * ((cam.eyeY - 0.5) / bz);
   ctx.beginPath();
-  ctx.ellipse(rim[0], rim[1], rx, Math.max(3.4, ry), 0, 0, Math.PI * 2);
-  ctx.fillStyle = c(BAN.porcelainHi, style);
-  ctx.fill();
-  ctx.strokeStyle = ln(style);
-  ctx.lineWidth = OUT;
-  ctx.stroke();
-
-  ctx.beginPath();
-  ctx.ellipse(rim[0], rim[1] - 0.8, rx * 0.8, Math.max(2.6, ry * 0.8), 0, 0, Math.PI * 2);
-  ctx.fillStyle = c(BAN.porcelain, style);
-  ctx.fill();
-  ctx.strokeStyle = ln(style, 0.55);
-  ctx.lineWidth = 2;
-  ctx.stroke();
-
-  ctx.beginPath();
-  ctx.ellipse(rim[0], rim[1] - 2, rx * 0.52, Math.max(1.8, ry * 0.52), 0, Math.PI * 1.08, Math.PI * 1.92);
-  ctx.strokeStyle = c('#ffffff', style, 0.6);
+  ctx.ellipse(lid[0], lid[1], lidRx * 0.8, Math.max(1.6, lidRy * 0.8), 0, 0, Math.PI * 2);
+  ctx.strokeStyle = ln(style, 0.5);
   ctx.lineWidth = 2.2;
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.ellipse(lid[0], lid[1], lidRx * 0.8, Math.max(1.6, lidRy * 0.8), 0, Math.PI * 1.1, Math.PI * 1.75);
+  ctx.strokeStyle = c('#ffffff', style, 0.6);
+  ctx.lineWidth = 2;
   ctx.stroke();
 }
 
