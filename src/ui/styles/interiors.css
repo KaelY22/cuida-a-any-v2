@@ -1,6 +1,6 @@
 .sheet--pantry .sheet__panel {
   border-width: 3px;
-  background: linear-gradient(180deg, #fff6e6 0%, #fae5c8 100%);
+  background: linear-gradient(180deg, var(--panel-top) 0%, var(--panel-bottom) 100%);
 }
 
 .sheet--pantry .sheet__header {
@@ -22,8 +22,8 @@
   flex: none;
   width: 24px;
   height: 24px;
-  color: #56b1e2;
-  filter: drop-shadow(0 1.5px 0 rgba(47, 22, 13, 0.28));
+  color: var(--frost);
+  filter: drop-shadow(0 1.5px 0 var(--shadow-ink-soft));
 }
 
 .fridge__chill {
@@ -35,27 +35,27 @@
   place-items: center;
   border: 2px solid var(--ink-hard);
   border-radius: 50%;
-  background: radial-gradient(circle at 34% 28%, #ffffff 0%, #dff3ff 46%, #a6d9f6 100%);
-  color: #1b4666;
+  background: radial-gradient(circle at 34% 28%, var(--frost-hi) 0%, var(--frost-soft) 46%, var(--frost-mid) 100%);
+  color: var(--frost-ink);
   font-family: var(--font-display);
   font-size: 0.82rem;
   font-weight: 800;
   line-height: 1;
   transform: rotate(8deg);
   box-shadow:
-    0 2px 0 rgba(61, 32, 21, 0.4),
-    inset 0 -2px 0 rgba(88, 180, 228, 0.55);
+    0 2px 0 var(--shadow-ink),
+    inset 0 -2px 0 var(--frost-line);
 }
 
 .sheet--pantry .sheet__close {
   border: 2px solid var(--ink-hard);
-  background: radial-gradient(circle at 34% 28%, #ffc49d 0%, #e58a52 55%, #c2652f 100%);
-  color: #fff8ee;
+  background: radial-gradient(circle at 34% 28%, var(--accent-glow) 0%, var(--accent) 55%, var(--accent-deep) 100%);
+  color: var(--ink-inverse);
   box-shadow: 0 2.5px 0 var(--ink-hard);
 }
 
 .sheet--pantry .sheet__close:hover {
-  background: radial-gradient(circle at 34% 28%, #ffd3b3 0%, #ef9a62 55%, #d6723c 100%);
+  background: radial-gradient(circle at 34% 28%, var(--ice) 0%, var(--accent) 55%, var(--accent-strong) 100%);
 }
 
 .sheet--pantry .sheet__body--pantry {
@@ -70,13 +70,13 @@
   border: 2.5px solid var(--ink-hard);
   border-radius: 22px 22px 18px 18px;
   background:
-    radial-gradient(92% 40% at 50% 0%, rgba(224, 245, 255, 0.95) 0%, rgba(224, 245, 255, 0) 72%),
-    linear-gradient(180deg, #f6f1e4 0%, #efe6d3 52%, #e3d5bd 100%);
+    radial-gradient(92% 40% at 50% 0%, var(--frost-glow) 0%, transparent 72%),
+    linear-gradient(180deg, var(--cavity-hi) 0%, var(--cavity-mid) 52%, var(--cavity-lo) 100%);
   box-shadow:
-    inset 0 0 0 3px rgba(255, 255, 255, 0.5),
-    inset 0 16px 22px rgba(61, 32, 21, 0.12),
-    inset 0 -12px 18px rgba(61, 32, 21, 0.12),
-    0 3px 0 rgba(42, 20, 10, 0.16);
+    inset 0 0 0 3px var(--sheen-mid),
+    inset 0 16px 22px var(--ink-ghost),
+    inset 0 -12px 18px var(--ink-ghost),
+    0 3px 0 var(--shadow-edge);
 }
 
 .fridge {
@@ -94,11 +94,11 @@
   height: 7px;
   margin: 9px 0 2px;
   border-radius: 999px;
-  background: linear-gradient(180deg, #ffffff 0%, #e6f7ff 65%, #bfe4f6 100%);
+  background: linear-gradient(180deg, var(--frost-hi) 0%, var(--frost-soft) 65%, var(--frost-mid) 100%);
   box-shadow:
-    0 0 0 1.5px rgba(104, 160, 192, 0.55),
-    0 0 20px 7px rgba(190, 232, 255, 0.9),
-    0 6px 14px rgba(120, 190, 230, 0.55);
+    0 0 0 1.5px var(--frost-line),
+    0 0 20px 7px var(--frost-glow),
+    0 6px 14px var(--frost-line);
 }
 
 .pantry__tabs.fridge__tabs {
@@ -112,7 +112,7 @@
 }
 
 .sheet--pantry .tab {
-  --k: #ee9a52;
+  --k: var(--kind-comida);
   --r: 0deg;
   position: relative;
   flex: 1 1 0;
@@ -127,8 +127,8 @@
   padding: 5px 5px 6px;
   border: 2px solid var(--ink-hard);
   border-radius: 12px;
-  background: linear-gradient(180deg, #fffdf8 0%, #f5e5cf 100%);
-  color: rgba(61, 32, 21, 0.74);
+  background: linear-gradient(180deg, var(--paper-hi) 0%, var(--paper-lo) 100%);
+  color: var(--ink-soft);
   font: inherit;
   font-size: 0.7rem;
   font-weight: 700;
@@ -137,8 +137,8 @@
   white-space: nowrap;
   cursor: pointer;
   box-shadow:
-    0 2.5px 0 rgba(61, 32, 21, 0.42),
-    0 6px 8px rgba(42, 20, 10, 0.18);
+    0 2.5px 0 var(--shadow-ink),
+    0 6px 8px var(--shadow-edge);
   transform: rotate(var(--r));
   transition:
     transform 0.16s cubic-bezier(0.2, 0.8, 0.2, 1),
@@ -148,22 +148,22 @@
 }
 
 .sheet--pantry .tab[data-kind='comida'] {
-  --k: #ee9a52;
+  --k: var(--kind-comida);
   --r: -1.6deg;
 }
 
 .sheet--pantry .tab[data-kind='bebida'] {
-  --k: #64c0ec;
+  --k: var(--kind-bebida);
   --r: 1.2deg;
 }
 
 .sheet--pantry .tab[data-kind='dulce'] {
-  --k: #f28fb2;
+  --k: var(--kind-dulce);
   --r: -0.9deg;
 }
 
 .sheet--pantry .tab[data-kind='medicina'] {
-  --k: #5fcaa0;
+  --k: var(--kind-medicina);
   --r: 1.5deg;
 }
 
@@ -190,28 +190,28 @@
 
 .sheet--pantry .tab:hover {
   transform: rotate(0deg) translateY(-1px);
-  background: linear-gradient(180deg, #ffffff 0%, #fbeedb 100%);
+  background: linear-gradient(180deg, var(--paper-hi) 0%, var(--panel-bottom) 100%);
   color: var(--ink);
 }
 
 .sheet--pantry .tab:active {
   transform: rotate(0deg) translateY(2px);
-  box-shadow: 0 1px 0 rgba(61, 32, 21, 0.42);
+  box-shadow: 0 1px 0 var(--shadow-ink);
 }
 
 .sheet--pantry .tab.is-active {
   background: var(--k);
-  color: #2f160d;
+  color: var(--ink-hard);
   transform: rotate(0deg);
   box-shadow:
-    0 1px 0 rgba(61, 32, 21, 0.5),
-    inset 0 -3px 0 rgba(61, 32, 21, 0.16),
-    0 4px 9px rgba(42, 20, 10, 0.22);
+    0 1px 0 var(--shadow-ink),
+    inset 0 -3px 0 var(--ink-veil),
+    0 4px 9px var(--shadow-drop-lo);
 }
 
 .sheet--pantry .tab.is-active .fridge__tab-icon {
-  color: #fffaf3;
-  filter: drop-shadow(0 1.5px 0 rgba(47, 22, 13, 0.4));
+  color: var(--ink-inverse);
+  filter: drop-shadow(0 1.5px 0 var(--shadow-ink));
 }
 
 .fridge__main {
@@ -231,14 +231,14 @@
 
 .fridge__bins--l {
   padding-left: 5px;
-  border-right: 2px solid rgba(61, 32, 21, 0.2);
-  box-shadow: 4px 0 6px -3px rgba(61, 32, 21, 0.16);
+  border-right: 2px solid var(--ink-faint);
+  box-shadow: 4px 0 6px -3px var(--ink-veil);
 }
 
 .fridge__bins--r {
   padding-right: 5px;
-  border-left: 2px solid rgba(61, 32, 21, 0.2);
-  box-shadow: -4px 0 6px -3px rgba(61, 32, 21, 0.16);
+  border-left: 2px solid var(--ink-faint);
+  box-shadow: -4px 0 6px -3px var(--ink-veil);
 }
 
 .fridge__bin {
@@ -257,7 +257,7 @@
   height: auto;
   max-height: calc(100% - 14px);
   overflow: visible;
-  filter: drop-shadow(0 4px 2px rgba(61, 32, 21, 0.22));
+  filter: drop-shadow(0 4px 2px var(--ink-faint));
 }
 
 .fridge__bin::after {
@@ -269,8 +269,8 @@
   height: 12px;
   border: 1.9px solid var(--ink-hard);
   border-radius: 5px;
-  background: linear-gradient(180deg, #ffffff 0 2.5px, #d9efeb 2.5px 7px, #a9cec9 7px 12px);
-  box-shadow: 0 3px 4px rgba(61, 32, 21, 0.2);
+  background: linear-gradient(180deg, var(--shelf-hi) 0 2.5px, var(--shelf-1) 2.5px 7px, var(--shelf-2) 7px 12px);
+  box-shadow: 0 3px 4px var(--ink-faint);
 }
 
 .sheet--pantry .food-grid {
@@ -285,18 +285,18 @@
   align-content: start;
   padding: 0 6px 20px;
   scrollbar-width: thin;
-  scrollbar-color: rgba(61, 32, 21, 0.34) transparent;
+  scrollbar-color: var(--ink-mute) transparent;
   -webkit-mask-image: linear-gradient(180deg, #000 0, #000 calc(100% - 14px), transparent 100%);
   mask-image: linear-gradient(180deg, #000 0, #000 calc(100% - 14px), transparent 100%);
   background-image: repeating-linear-gradient(
     180deg,
     transparent 0 114px,
-    #ffffff 114px 115.5px,
-    #e2f2ef 115.5px 120px,
-    #c5e0dc 120px 127px,
-    #8fb9b4 127px 129.5px,
-    rgba(61, 32, 21, 0.46) 129.5px 131.5px,
-    rgba(61, 32, 21, 0.11) 131.5px 140px
+    var(--shelf-hi) 114px 115.5px,
+    var(--shelf-1) 115.5px 120px,
+    var(--shelf-2) 120px 127px,
+    var(--shelf-3) 127px 129.5px,
+    var(--ink-mute) 129.5px 131.5px,
+    var(--ink-ghost) 131.5px 140px
   );
 }
 
@@ -325,7 +325,7 @@
   height: 72px;
   object-fit: contain;
   pointer-events: none;
-  filter: drop-shadow(0 5px 3px rgba(61, 32, 21, 0.28));
+  filter: drop-shadow(0 5px 3px var(--shadow-ink-soft));
   transition:
     transform 0.18s cubic-bezier(0.2, 0.8, 0.2, 1),
     filter 0.18s ease;
@@ -338,17 +338,17 @@
   overflow: hidden;
   max-width: 100%;
   padding: 2.5px 6px 3px;
-  border: 1.5px solid rgba(61, 32, 21, 0.3);
+  border: 1.5px solid var(--ink-faint);
   border-radius: 6px;
-  background: linear-gradient(180deg, #fffdf7 0%, #faefdb 100%);
-  color: #3d2015;
+  background: linear-gradient(180deg, var(--paper-hi) 0%, var(--paper-lo) 100%);
+  color: var(--ink);
   font-size: 0.68rem;
   font-weight: 700;
   line-height: 1.1;
   letter-spacing: 0.005em;
   text-align: center;
   overflow-wrap: anywhere;
-  box-shadow: 0 1.5px 0 rgba(61, 32, 21, 0.2);
+  box-shadow: 0 1.5px 0 var(--ink-faint);
   transition:
     background 0.16s ease,
     border-color 0.16s ease,
@@ -356,7 +356,7 @@
 }
 
 .sheet--pantry .food:hover {
-  background: radial-gradient(circle at 50% 40%, rgba(255, 255, 255, 0.72) 0%, rgba(255, 255, 255, 0) 70%);
+  background: radial-gradient(circle at 50% 40%, color-mix(in srgb, var(--paper-hi) 72%, transparent) 0%, transparent 70%);
   border-color: transparent;
   box-shadow: none;
   transform: none;
@@ -365,14 +365,14 @@
 .sheet--pantry .food:hover img,
 .sheet--pantry .food:focus-visible img {
   transform: translateY(-4px) scale(1.07) rotate(-2deg);
-  filter: drop-shadow(0 8px 5px rgba(61, 32, 21, 0.26));
+  filter: drop-shadow(0 8px 5px var(--shadow-ink-soft));
 }
 
 .sheet--pantry .food:hover span,
 .sheet--pantry .food:focus-visible span {
-  background: linear-gradient(180deg, #ffe9c8 0%, #ffd9a3 100%);
+  background: linear-gradient(180deg, var(--accent-soft) 0%, var(--accent-glow) 100%);
   border-color: var(--accent-deep);
-  box-shadow: 0 2px 0 rgba(162, 78, 36, 0.35);
+  box-shadow: 0 2px 0 color-mix(in srgb, var(--accent-deep) 35%, transparent);
 }
 
 .sheet--pantry .food:active {
@@ -393,12 +393,12 @@
   border: 2.25px solid var(--ink-hard);
   border-radius: 7px 7px 13px 13px;
   background:
-    linear-gradient(112deg, transparent 24%, rgba(255, 255, 255, 0.55) 28%, transparent 35%, transparent 58%, rgba(255, 255, 255, 0.4) 62%, transparent 69%),
-    linear-gradient(180deg, #eef7f5 0%, #cfe6e2 52%, #afd1cc 100%);
+    linear-gradient(112deg, transparent 24%, var(--sheen-mid) 28%, transparent 35%, transparent 58%, var(--sheen-soft) 62%, transparent 69%),
+    linear-gradient(180deg, var(--crisper-hi) 0%, var(--crisper-mid) 52%, var(--crisper-lo) 100%);
   box-shadow:
-    inset 0 7px 8px -6px rgba(255, 255, 255, 0.95),
-    inset 0 -8px 10px rgba(40, 74, 72, 0.22),
-    0 4px 6px -2px rgba(61, 32, 21, 0.22);
+    inset 0 7px 8px -6px var(--sheen),
+    inset 0 -8px 10px var(--crisper-shade),
+    0 4px 6px -2px var(--shadow-drop-lo);
 }
 
 .fridge__crisper-handle {
@@ -408,12 +408,12 @@
   width: 78px;
   height: 9px;
   transform: translateX(-50%);
-  border: 1.75px solid rgba(61, 32, 21, 0.78);
+  border: 1.75px solid var(--ink-soft);
   border-radius: 999px;
-  background: linear-gradient(180deg, #fdf6e8 0%, #e4d5bd 100%);
+  background: linear-gradient(180deg, var(--paper-hi) 0%, var(--paper-lo) 100%);
   box-shadow:
-    0 2px 0 rgba(61, 32, 21, 0.22),
-    inset 0 -2px 2px rgba(61, 32, 21, 0.14);
+    0 2px 0 var(--ink-faint),
+    inset 0 -2px 2px var(--ink-veil);
 }
 
 .fridge__crisper-leaf {
@@ -422,7 +422,7 @@
   bottom: 7px;
   width: 22px;
   height: 22px;
-  color: #5da588;
+  color: var(--sage);
   opacity: 0.85;
 }
 
@@ -484,12 +484,12 @@
   min-height: 320px;
   border-width: 3px;
   background:
-    repeating-linear-gradient(180deg, rgba(61, 32, 21, 0.07) 0 2px, transparent 2px 9px),
-    linear-gradient(180deg, #b57445 0%, #96572f 100%);
+    repeating-linear-gradient(180deg, color-mix(in srgb, var(--ink-hard) 7%, transparent) 0 2px, transparent 2px 9px),
+    linear-gradient(180deg, var(--wood) 0%, var(--wood-lo) 100%);
 }
 
 .sheet--closet .sheet__panel::before {
-  background: rgba(255, 228, 196, 0.55);
+  background: color-mix(in srgb, var(--paper) 55%, transparent);
 }
 
 .sheet--closet .sheet__header {
@@ -498,35 +498,35 @@
   gap: 8px;
   padding: 20px 16px 10px;
   border-bottom: 2px solid var(--ink-hard);
-  box-shadow: 0 1.5px 0 rgba(255, 222, 184, 0.32);
+  box-shadow: 0 1.5px 0 color-mix(in srgb, var(--ice) 32%, transparent);
 }
 
 .sheet--closet .sheet__title {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  color: #fff3df;
-  text-shadow: 0 2px 0 rgba(47, 22, 13, 0.6);
+  color: var(--ink-inverse);
+  text-shadow: 0 2px 0 color-mix(in srgb, var(--ink-hard) 60%, transparent);
 }
 
 .closet__heart {
   flex: none;
   width: 23px;
   height: 23px;
-  filter: drop-shadow(0 1.5px 0 rgba(47, 22, 13, 0.4));
+  filter: drop-shadow(0 1.5px 0 var(--shadow-ink));
 }
 
 .sheet--closet .sheet__close {
-  background: #2f160d;
-  color: #ffe9cc;
+  background: var(--ink-hard);
+  color: var(--ink-inverse);
   box-shadow:
-    0 0 0 2px rgba(255, 220, 180, 0.4),
-    0 2.5px 0 rgba(30, 12, 5, 0.5);
+    0 0 0 2px color-mix(in srgb, var(--ice) 40%, transparent),
+    0 2.5px 0 var(--shadow-hard);
 }
 
 .sheet--closet .sheet__close:hover {
   background: var(--accent);
-  color: #fffaf3;
+  color: var(--ink-inverse);
 }
 
 .sheet--closet .sheet__body--closet {
@@ -547,10 +547,10 @@
   overflow: hidden;
   border: 2.5px solid var(--ink-hard);
   border-radius: 8px 8px 16px 16px;
-  background: #6b3a1f;
+  background: var(--wood-deep);
   box-shadow:
-    0 3px 0 rgba(30, 12, 5, 0.35),
-    inset 0 10px 18px rgba(30, 12, 5, 0.3);
+    0 3px 0 var(--shadow-drop),
+    inset 0 10px 18px var(--shadow-well);
 }
 
 .closet__side {
@@ -560,15 +560,15 @@
 
 .closet__side--l {
   border-right: 2px solid var(--ink-hard);
-  background: linear-gradient(90deg, #e1a76e 0%, #c98b52 55%, #ae703d 100%);
-  box-shadow: inset 2px 0 0 rgba(255, 228, 186, 0.4);
+  background: linear-gradient(90deg, var(--wood-hi) 0%, var(--wood) 55%, var(--wood-mid) 100%);
+  box-shadow: inset 2px 0 0 color-mix(in srgb, var(--ice) 40%, transparent);
 }
 
 .closet__side--r {
   border-left: 2px solid var(--ink-hard);
   background:
-    linear-gradient(125deg, transparent 28%, rgba(255, 255, 255, 0.62) 40%, transparent 52%, transparent 66%, rgba(255, 255, 255, 0.42) 74%, transparent 84%),
-    linear-gradient(180deg, #f2e3d1 0%, #d6bfa8 45%, #c2a78f 100%);
+    linear-gradient(125deg, transparent 28%, color-mix(in srgb, var(--paper-hi) 62%, transparent) 40%, transparent 52%, transparent 66%, color-mix(in srgb, var(--paper-hi) 42%, transparent) 74%, transparent 84%),
+    linear-gradient(180deg, var(--mirror-hi) 0%, var(--mirror-mid) 45%, var(--mirror-lo) 100%);
 }
 
 .closet__side--r::before,
@@ -580,8 +580,8 @@
   height: 26px;
   border: 1.9px solid var(--ink-hard);
   border-radius: 4px;
-  background: linear-gradient(180deg, #ffe1a6 0%, #e0a758 45%, #b3772f 100%);
-  box-shadow: 0 2px 2px rgba(30, 12, 5, 0.3);
+  background: linear-gradient(180deg, var(--brass-hi) 0%, var(--brass) 45%, var(--brass-lo) 100%);
+  box-shadow: 0 2px 2px var(--shadow-well);
 }
 
 .closet__side--r::before {
@@ -599,15 +599,15 @@
   display: flex;
   flex-direction: column;
   background:
-    radial-gradient(88% 52% at 50% 0%, rgba(255, 222, 160, 0.5) 0%, rgba(255, 222, 160, 0) 70%),
-    linear-gradient(103deg, transparent 36%, rgba(255, 228, 176, 0.16) 44%, transparent 56%),
-    radial-gradient(ellipse 16px 9px at 20% 56%, rgba(61, 32, 21, 0.22) 0%, transparent 72%),
-    radial-gradient(ellipse 11px 6px at 84% 38%, rgba(61, 32, 21, 0.2) 0%, transparent 72%),
-    repeating-linear-gradient(90deg, transparent 0 38px, rgba(61, 32, 21, 0.2) 38px 40px),
-    linear-gradient(180deg, #bd7c4c 0%, #ac6c3f 48%, #97603a 100%);
+    radial-gradient(88% 52% at 50% 0%, color-mix(in srgb, var(--accent-glow) 50%, transparent) 0%, transparent 70%),
+    linear-gradient(103deg, transparent 36%, color-mix(in srgb, var(--ice) 16%, transparent) 44%, transparent 56%),
+    radial-gradient(ellipse 16px 9px at 20% 56%, var(--ink-faint) 0%, transparent 72%),
+    radial-gradient(ellipse 11px 6px at 84% 38%, var(--ink-faint) 0%, transparent 72%),
+    repeating-linear-gradient(90deg, transparent 0 38px, var(--ink-faint) 38px 40px),
+    linear-gradient(180deg, var(--wood) 0%, var(--wood-mid) 48%, var(--wood-lo) 100%);
   box-shadow:
-    inset 0 14px 20px rgba(30, 12, 5, 0.42),
-    inset 0 -10px 16px rgba(30, 12, 5, 0.3);
+    inset 0 14px 20px var(--shadow-drop-hi),
+    inset 0 -10px 16px var(--shadow-well);
 }
 
 .closet__loft {
@@ -630,8 +630,8 @@
   height: 10px;
   border-top: 2px solid var(--ink-hard);
   border-bottom: 2px solid var(--ink-hard);
-  background: linear-gradient(180deg, #eab27a 0 3px, #cf9158 3px 8px, #a36a3c 8px 10px);
-  box-shadow: 0 5px 7px rgba(30, 12, 5, 0.4);
+  background: linear-gradient(180deg, var(--wood-hi) 0 3px, var(--wood) 3px 8px, var(--wood-mid) 8px 10px);
+  box-shadow: 0 5px 7px var(--shadow-drop-hi);
 }
 
 .closet__folds {
@@ -646,14 +646,14 @@
   left: 0;
   border: 2.2px solid var(--ink-hard);
   border-radius: 7px;
-  box-shadow: 0 2px 0 rgba(30, 12, 5, 0.22);
+  box-shadow: 0 2px 0 var(--shadow-drop-lo);
 }
 
 .closet__fold:first-child {
   bottom: 0;
   width: 56px;
   height: 17px;
-  background: repeating-linear-gradient(90deg, #f8e6c9 0 7px, #efb594 7px 13px);
+  background: repeating-linear-gradient(90deg, var(--paper-lo) 0 7px, var(--blush) 7px 13px);
 }
 
 .closet__fold:last-child {
@@ -661,7 +661,7 @@
   left: 5px;
   width: 45px;
   height: 15px;
-  background: repeating-linear-gradient(90deg, #ffe9d2 0 6px, #f6c7a6 6px 11px);
+  background: repeating-linear-gradient(90deg, var(--paper) 0 6px, var(--blush-soft) 6px 11px);
 }
 
 .closet__hatbox {
@@ -671,8 +671,8 @@
   height: 30px;
   border: 2.2px solid var(--ink-hard);
   border-radius: 5px 5px 9px 9px;
-  background: linear-gradient(180deg, #f5b9a0 0%, #e7957f 100%);
-  box-shadow: 0 2px 0 rgba(30, 12, 5, 0.22);
+  background: linear-gradient(180deg, var(--blush) 0%, var(--blush-deep) 100%);
+  box-shadow: 0 2px 0 var(--shadow-drop-lo);
 }
 
 .closet__hatbox::before {
@@ -684,7 +684,7 @@
   height: 10px;
   border: 2.2px solid var(--ink-hard);
   border-radius: 6px;
-  background: linear-gradient(180deg, #fff0da 0%, #f6d3b2 100%);
+  background: linear-gradient(180deg, var(--paper-hi) 0%, var(--ice) 100%);
 }
 
 .closet__hatbox::after {
@@ -697,7 +697,7 @@
   transform: translateX(-50%);
   border: 1.8px solid var(--ink-hard);
   border-radius: 3px;
-  background: #fff3e0;
+  background: var(--paper);
 }
 
 .closet__plush {
@@ -707,7 +707,7 @@
   height: 47px;
   margin-left: auto;
   overflow: visible;
-  filter: drop-shadow(0 3px 0 rgba(30, 12, 5, 0.25));
+  filter: drop-shadow(0 3px 0 var(--shadow-drop-lo));
 }
 
 .closet__hang {
@@ -734,10 +734,10 @@
   height: 8px;
   border: 1.9px solid var(--ink-hard);
   border-radius: 999px;
-  background: linear-gradient(180deg, #ffeab6 0%, #f0bf6c 42%, #c88b3c 78%, #9d6a2a 100%);
+  background: linear-gradient(180deg, var(--brass-hi) 0%, var(--brass) 42%, var(--brass-lo) 78%, var(--brass-deep) 100%);
   box-shadow:
-    0 5px 6px rgba(30, 12, 5, 0.38),
-    inset 0 1.5px 0 rgba(255, 255, 255, 0.6);
+    0 5px 6px var(--shadow-drop-hi),
+    inset 0 1.5px 0 color-mix(in srgb, var(--paper-hi) 60%, transparent);
 }
 
 .closet__hanger {
@@ -763,7 +763,7 @@
   width: 100%;
   height: 100%;
   overflow: visible;
-  filter: drop-shadow(0 2px 1px rgba(30, 12, 5, 0.3));
+  filter: drop-shadow(0 2px 1px var(--shadow-well));
 }
 
 .closet__items {
@@ -786,7 +786,7 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
-  scrollbar-color: rgba(255, 224, 190, 0.55) transparent;
+  scrollbar-color: color-mix(in srgb, var(--ice) 55%, transparent) transparent;
 }
 
 .closet__empty {
@@ -796,18 +796,18 @@
   padding: 34px 14px 15px;
   border: 2.5px solid var(--ink-hard);
   border-radius: 13px;
-  outline: 2px dashed rgba(61, 32, 21, 0.22);
+  outline: 2px dashed var(--ink-faint);
   outline-offset: -8px;
   background:
-    repeating-linear-gradient(0deg, rgba(61, 32, 21, 0.035) 0 1.5px, transparent 1.5px 6px),
-    linear-gradient(180deg, #fffaf0 0%, #f9ecd5 100%);
+    repeating-linear-gradient(0deg, color-mix(in srgb, var(--ink) 4%, transparent) 0 1.5px, transparent 1.5px 6px),
+    linear-gradient(180deg, var(--paper-hi) 0%, var(--paper-lo) 100%);
   color: var(--ink);
   text-align: center;
   transform: rotate(-2deg);
   transform-origin: 50% 0;
   box-shadow:
-    0 5px 0 rgba(47, 22, 13, 0.35),
-    0 16px 22px rgba(30, 12, 5, 0.4);
+    0 5px 0 var(--shadow-ink),
+    0 16px 22px var(--shadow-drop-hi);
 }
 
 .closet__empty::before {
@@ -820,9 +820,9 @@
   margin-left: -6px;
   border: 2px solid var(--ink-hard);
   border-radius: 50%;
-  background: radial-gradient(circle at 50% 40%, #6b3d1f 0%, #3d2015 75%);
+  background: radial-gradient(circle at 50% 40%, var(--wood-deep) 0%, var(--ink) 75%);
   box-shadow:
-    0 0 0 2.5px #e8b877,
+    0 0 0 2.5px var(--brass),
     0 0 0 4px var(--ink-hard);
 }
 
@@ -836,8 +836,8 @@
   height: 64px;
   margin-left: -1.25px;
   border-radius: 2px;
-  background: linear-gradient(180deg, #fbe6c4 0%, #e6c69a 100%);
-  box-shadow: 0 0 0 1px rgba(61, 32, 21, 0.6);
+  background: linear-gradient(180deg, var(--paper) 0%, var(--wood-hi) 100%);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink-hard) 60%, transparent);
 }
 
 .closet__empty-cat {
@@ -854,7 +854,7 @@
   font-weight: 800;
   line-height: 1.1;
   letter-spacing: -0.01em;
-  color: #3d2015;
+  color: var(--ink);
 }
 
 .closet__empty-hint {
@@ -862,7 +862,7 @@
   font-size: 0.8rem;
   font-weight: 500;
   line-height: 1.32;
-  color: rgba(61, 32, 21, 0.74);
+  color: var(--ink-soft);
 }
 
 .closet__floor {
@@ -878,21 +878,21 @@
   bottom: 0;
   height: 36px;
   border-top: 2.25px solid var(--ink-hard);
-  background: linear-gradient(180deg, #d69860 0%, #bd7e48 100%);
+  background: linear-gradient(180deg, var(--wood) 0%, var(--wood-mid) 100%);
   box-shadow:
-    inset 0 2px 0 rgba(255, 226, 184, 0.4),
-    inset 0 -8px 10px rgba(30, 12, 5, 0.25),
-    0 -5px 8px rgba(30, 12, 5, 0.25);
+    inset 0 2px 0 color-mix(in srgb, var(--ice) 40%, transparent),
+    inset 0 -8px 10px var(--shadow-drop-lo),
+    0 -5px 8px var(--shadow-drop-lo);
 }
 
 .closet__drawer::before {
   content: '';
   position: absolute;
   inset: 6px 12px;
-  border: 1.9px solid rgba(61, 32, 21, 0.75);
+  border: 1.9px solid var(--ink-soft);
   border-radius: 7px;
-  background: linear-gradient(180deg, #cf9159 0%, #b97945 100%);
-  box-shadow: inset 0 2px 3px rgba(30, 12, 5, 0.25);
+  background: linear-gradient(180deg, var(--wood) 0%, var(--wood-mid) 100%);
+  box-shadow: inset 0 2px 3px var(--shadow-drop-lo);
 }
 
 .closet__drawer::after {
@@ -905,8 +905,8 @@
   transform: translate(-50%, -50%);
   border: 1.9px solid var(--ink-hard);
   border-radius: 999px;
-  background: linear-gradient(180deg, #ffe4b0 0%, #e8b46a 100%);
-  box-shadow: 0 2px 2px rgba(30, 12, 5, 0.35);
+  background: linear-gradient(180deg, var(--brass-hi) 0%, var(--brass) 100%);
+  box-shadow: 0 2px 2px var(--shadow-drop);
 }
 
 .closet__shoebox {
@@ -917,8 +917,8 @@
   height: 30px;
   border: 2.2px solid var(--ink-hard);
   border-radius: 7px;
-  background: linear-gradient(180deg, #f6e2c2 0%, #ecd0a8 100%);
-  box-shadow: 0 3px 0 rgba(30, 12, 5, 0.25);
+  background: linear-gradient(180deg, var(--paper-lo) 0%, var(--wood-hi) 100%);
+  box-shadow: 0 3px 0 var(--shadow-drop-lo);
 }
 
 .closet__shoebox::before {
@@ -930,7 +930,7 @@
   height: 12px;
   border: 2.2px solid var(--ink-hard);
   border-radius: 5px;
-  background: linear-gradient(180deg, #f9b89c 0%, #ef9d82 100%);
+  background: linear-gradient(180deg, var(--blush) 0%, var(--blush-deep) 100%);
 }
 
 .closet__shoebox::after {
@@ -941,9 +941,9 @@
   width: 26px;
   height: 15px;
   transform: translateX(-50%);
-  border: 1.7px solid rgba(61, 32, 21, 0.75);
+  border: 1.7px solid var(--ink-soft);
   border-radius: 4px;
-  background: repeating-linear-gradient(90deg, #fff7e8 0 4px, #f3d2ac 4px 8px);
+  background: repeating-linear-gradient(90deg, var(--paper-hi) 0 4px, var(--blush-soft) 4px 8px);
 }
 
 .closet__roundbox {
@@ -954,8 +954,8 @@
   height: 28px;
   border: 2.2px solid var(--ink-hard);
   border-radius: 7px 7px 12px 12px;
-  background: repeating-linear-gradient(90deg, #e7b6d0 0 7px, #f9dfee 7px 14px);
-  box-shadow: 0 3px 0 rgba(30, 12, 5, 0.25);
+  background: repeating-linear-gradient(90deg, var(--plum-soft) 0 7px, var(--plum-mist) 7px 14px);
+  box-shadow: 0 3px 0 var(--shadow-drop-lo);
 }
 
 .closet__roundbox::before {
@@ -967,7 +967,7 @@
   height: 10px;
   border: 2.2px solid var(--ink-hard);
   border-radius: 5px;
-  background: #fff0da;
+  background: var(--paper-hi);
 }
 
 .closet__item {
@@ -980,11 +980,11 @@
   padding: 10px 8px 9px;
   border: 2.5px solid var(--ink-hard);
   border-radius: 16px;
-  background: linear-gradient(180deg, #fffaf0 0%, #f6e4c9 100%);
+  background: linear-gradient(180deg, var(--paper-hi) 0%, var(--paper-lo) 100%);
   color: var(--ink);
   font: inherit;
   cursor: pointer;
-  box-shadow: 0 3px 0 rgba(30, 12, 5, 0.35);
+  box-shadow: 0 3px 0 var(--shadow-drop);
   transition:
     transform 0.16s cubic-bezier(0.2, 0.8, 0.2, 1),
     box-shadow 0.16s ease,
@@ -994,21 +994,21 @@
 .closet__item:hover {
   transform: translateY(-2px);
   box-shadow:
-    0 5px 0 rgba(30, 12, 5, 0.32),
-    0 10px 14px rgba(30, 12, 5, 0.25);
+    0 5px 0 var(--shadow-drop),
+    0 10px 14px var(--shadow-drop-lo);
 }
 
 .closet__item:active {
   transform: translateY(1px);
-  box-shadow: 0 1px 0 rgba(30, 12, 5, 0.35);
+  box-shadow: 0 1px 0 var(--shadow-drop);
 }
 
 .closet__item.is-selected {
   border-color: var(--ink-hard);
-  background: linear-gradient(180deg, #ffe9c6 0%, #ffd59f 100%);
+  background: linear-gradient(180deg, var(--accent-soft) 0%, var(--accent-glow) 100%);
   box-shadow:
-    0 0 0 2.5px var(--accent),
-    0 3px 0 rgba(30, 12, 5, 0.35);
+    0 0 0 2.5px var(--plum),
+    0 3px 0 var(--shadow-drop);
 }
 
 .closet__item img {

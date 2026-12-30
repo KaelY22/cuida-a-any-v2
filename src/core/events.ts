@@ -1,6 +1,7 @@
 import type { Food } from '../content/foods';
 import type { RoomId } from '../content/rooms';
 import type { Stats } from '../content/stats';
+import type { GameSettings } from './state';
 
 export interface EventMap {
   'stats:changed': Stats;
@@ -11,6 +12,7 @@ export interface EventMap {
   'room:go': RoomId;
   'any:slept': boolean;
   'background:changed': string | null;
+  'settings:changed': GameSettings;
 }
 
 type Handler<K extends keyof EventMap> = (payload: EventMap[K]) => void;

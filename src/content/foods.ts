@@ -1,4 +1,14 @@
+import type { StatId } from './stats';
+
 export type FoodKind = 'comida' | 'bebida' | 'dulce' | 'medicina';
+
+export interface FoodKindDef {
+  label: string;
+  fillStat?: StatId;
+  heal?: number;
+  drink?: boolean;
+  nearFullRefuse?: boolean;
+}
 
 export interface Food {
   id: string;
@@ -13,11 +23,18 @@ type FoodRow = readonly [id: string, name: string, kind: FoodKind, hunger: numbe
 
 export const FOOD_KINDS: FoodKind[] = ['comida', 'bebida', 'dulce', 'medicina'];
 
+export const KIND_DEFS: Record<FoodKind, FoodKindDef> = {
+  comida: { label: 'Comida', fillStat: 'hambre', nearFullRefuse: true },
+  bebida: { label: 'Bebidas', fillStat: 'sed', drink: true, nearFullRefuse: true },
+  dulce: { label: 'Dulces', fillStat: 'hambre', nearFullRefuse: true },
+  medicina: { label: 'Medicina', fillStat: 'salud', heal: 22 },
+};
+
 export const KIND_LABELS: Record<FoodKind, string> = {
-  comida: 'Comida',
-  bebida: 'Bebidas',
-  dulce: 'Dulces',
-  medicina: 'Medicina',
+  comida: KIND_DEFS.comida.label,
+  bebida: KIND_DEFS.bebida.label,
+  dulce: KIND_DEFS.dulce.label,
+  medicina: KIND_DEFS.medicina.label,
 };
 
 const TABLE: readonly FoodRow[] = [

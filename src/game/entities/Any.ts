@@ -1,44 +1,17 @@
 import Phaser from 'phaser';
-import type { Stats } from '../../content/stats';
-import { worldToScreen } from '../systems/camera';
+import {
+  ANY_EXPRESSION_FRAMES,
+  ANY_FRAMES,
+  ANY_MOUTH_OFFSET,
+  ANY_POSES,
+  ANY_SLEEP_HEIGHT,
+  type AnyExpression,
+  type Pose,
+} from '../../content/assets';
+import { playSfx } from '../audio';
 
-export const ANY_FRAMES = [
-  'any_normal',
-  'any_aburrida',
-  'any_enojada',
-  'any_triste',
-  'any_enferma',
-  'any_somnolienta',
-  'any_boca_abierta',
-  'any_comiendo_frame1',
-  'any_comiendo_frame2',
-  'any_durmiendo',
-] as const;
+export type { AnyExpression, Pose } from '../../content/assets';
 
-export type AnyFrame = (typeof ANY_FRAMES)[number];
-
-export type AnyExpression =
-  | 'normal'
-  | 'aburrida'
-  | 'enojada'
-  | 'triste'
-  | 'enferma'
-  | 'somnolienta';
-
-export interface Pose {
-  originX: number;
-  originY: number;
-  contentW: number;
-  contentH: number;
-}
-
-const POSES: Record<'awake' | 'sleep', Pose> = {
-  awake: { originX: 317.5 / 640, originY: 636 / 640, contentW: 348, contentH: 624 },
-  sleep: { originX: 208 / 475, originY: 475 / 475, contentW: 394, contentH: 403 },
-};
-
-export const MOUTH_OFFSET = 0.62;
-export const SLEEP_HEIGHT = 375;
 const BREATH_DEPTH = 0.9925;
 const BREATH_MS = 3200;
 const HOP_PX = 24;
@@ -50,15 +23,6 @@ const PET_SOUND_COOLDOWN_MS = 600;
 const REFUSE_NO_DELAY_MS = 260;
 const REFUSE_CLOSE_MS = 500;
 export const EAT_TOTAL_MS = EAT_OPEN_MS + EAT_CHEW_AUDIO_MS;
-
-export function expressionFor(stats: Stats): AnyExpression {
-  if (stats.salud < 30) return 'enferma';
-  if (stats.sueno < 20) return 'somnolienta';
-  if (stats.hambre < 30 || stats.sed < 30) return 'enojada';
-  if (stats.felicidad < 20) return 'triste';
-  if (stats.felicidad < 40) return 'aburrida';
-  return 'normal';
-}
 
 export interface BedSpot {
   x: number;
@@ -76,7 +40,7 @@ export class Any {
   private mouthOpen = false;
   private eating = false;
   private eatTimers: Phaser.Time.TimerEvent[] = [];
-  private pose: Pose = POSES.awake;
+  private pose: Pose = ANY_POSES.awake;
   private baseScale = 1;
   private visibleH = 0;
   private breath = { k: 1 };
@@ -96,14 +60,10 @@ export class Any {
     this.x = x;
     this.y = floorY;
     this.shadow = scene.add.ellipse(x, floorY - 2, 1, 1, 0x4a2f2a, 0.16).setDepth(1);
-    this.sprite = scene.add.sprite(x, floorY, 'any_normal').setDepth(2);
-    this.applyPose(height / POSES.awake.contentH);
+    this.sprite = scene.add.sprite(x, floorY, ANY_FRAMES.normal).setDepth(2);
+    this.applyPose(height / ANY_POSES.awake.contentH);
     this.refreshFrame();
     this.startBreathing();
-  }
-
-  isSleeping(): boolean {
-    return this.sleeping;
   }
 
   isVisible(): boolean {
@@ -113,10 +73,6 @@ export class Any {
   setHidden(hidden: boolean): void {
     this.sprite.setVisible(!hidden);
     this.shadow.setVisible(!hidden);
-  }
-
-  getExpression(): AnyExpression {
-    return this.expression;
   }
 
   setExpression(expression: AnyExpression): void {
@@ -135,25 +91,25 @@ export class Any {
       this.stopBreathing();
       this.x = bed ? bed.x : this.home.x;
       this.y = bed ? bed.y : this.home.y;
-      this.applyPose(SLEEP_HEIGHT / POSES.sleep.contentH);
+      this.applyPose(ANY_SLEEP_HEIGHT / ANY_POSES.sleep.contentH);
     } else {
       this.x = this.home.x;
       this.y = this.home.y;
-      this.applyPose(this.home.height / POSES.awake.contentH);
+      this.applyPose(this.home.height / ANY_POSES.awake.contentH);
       this.startBreathing();
     }
     this.refreshFrame();
   }
 
   playEat(drink: boolean): void {
-    if (this.sleeping) return;
+    if (this.sleeping || this.destroyed || !this.sprite.visible) return;
     this.stopEating();
     const wasOpen = this.mouthOpen;
     this.eating = true;
     this.mouthOpen = false;
-    this.sprite.setTexture('any_boca_abierta');
+    this.sprite.setTexture(ANY_FRAMES.mouth);
     if (!wasOpen) this.playNaa();
-    this.later(() => this.scene.sound.play('eat', { volume: 0.6 }), EAT_OPEN_MS);
+    this.later(() => playSfx(this.scene, 'eat', 0.6), EAT_OPEN_MS);
     this.later(() => {
       let flip = false;
       const chew = this.scene.time.addEvent({
@@ -162,13 +118,13 @@ export class Any {
         callback: () => {
           if (!this.eating) return;
           flip = !flip;
-          this.sprite.setTexture(flip ? 'any_comiendo_frame2' : 'any_comiendo_frame1');
+          this.sprite.setTexture(flip ? ANY_FRAMES.eat2 : ANY_FRAMES.eat1);
         },
       });
       this.eatTimers.push(chew);
     }, EAT_OPEN_MS);
     this.later(() => {
-      if (drink) this.scene.sound.play('drink', { volume: 0.6 });
+      if (drink) playSfx(this.scene, 'drink', 0.6);
       this.stopEating();
     }, EAT_TOTAL_MS);
   }
@@ -181,21 +137,21 @@ export class Any {
   }
 
   refuse(): void {
-    if (this.sleeping || this.destroyed || this.eating) return;
+    if (this.sleeping || this.destroyed || this.eating || !this.sprite.visible) return;
     this.openMouth(true);
     this.later(() => {
       if (!this.eating) this.openMouth(false);
     }, REFUSE_CLOSE_MS);
     this.later(() => {
-      if (!this.destroyed) this.scene.sound.play('no', { volume: 0.6 });
+      if (!this.destroyed) playSfx(this.scene, 'no', 0.6);
     }, REFUSE_NO_DELAY_MS);
   }
 
   react(): void {
-    if (this.sleeping || this.destroyed) return;
+    if (this.sleeping || this.destroyed || !this.sprite.visible) return;
     if (this.scene.time.now - this.lastPetSoundAt >= PET_SOUND_COOLDOWN_MS) {
       this.lastPetSoundAt = this.scene.time.now;
-      this.scene.sound.play(Phaser.Math.RND.pick(['pet_1', 'pet_2']), { volume: 0.6 });
+      playSfx(this.scene, Phaser.Math.RND.pick(['pet_1', 'pet_2']), 0.6);
     }
     this.killTween(this.hopTween);
     this.sprite.y = this.y;
@@ -213,12 +169,7 @@ export class Any {
   }
 
   mouthWorld(): { x: number; y: number } {
-    return { x: this.x, y: this.y - this.visibleH * MOUTH_OFFSET };
-  }
-
-  mouthScreen(): { x: number; y: number } {
-    const mouth = this.mouthWorld();
-    return worldToScreen(this.scene, mouth.x, mouth.y);
+    return { x: this.x, y: this.y - this.visibleH * ANY_MOUTH_OFFSET };
   }
 
   bounds(): { x: number; y: number; width: number; height: number } {
@@ -246,7 +197,7 @@ export class Any {
   }
 
   private applyPose(scale: number): void {
-    this.pose = this.sleeping ? POSES.sleep : POSES.awake;
+    this.pose = this.sleeping ? ANY_POSES.sleep : ANY_POSES.awake;
     this.baseScale = scale;
     this.sprite.setOrigin(this.pose.originX, this.pose.originY);
     this.sprite.setPosition(this.x, this.y);
@@ -264,9 +215,9 @@ export class Any {
   private refreshFrame(): void {
     if (this.destroyed || this.eating) return;
     let key: string;
-    if (this.sleeping) key = 'any_durmiendo';
-    else if (this.mouthOpen) key = 'any_boca_abierta';
-    else key = `any_${this.expression}`;
+    if (this.sleeping) key = ANY_FRAMES.sleep;
+    else if (this.mouthOpen) key = ANY_FRAMES.mouth;
+    else key = ANY_EXPRESSION_FRAMES[this.expression];
     if (this.sprite.texture.key !== key) this.sprite.setTexture(key);
   }
 
@@ -297,7 +248,7 @@ export class Any {
   private playNaa(): void {
     if (this.scene.time.now - this.lastNaaAt < NAA_COOLDOWN_MS) return;
     this.lastNaaAt = this.scene.time.now;
-    this.scene.sound.play('naa', { volume: 0.55 });
+    playSfx(this.scene, 'naa', 0.55);
   }
 
   private later(fn: () => void, delay: number): void {

@@ -1,20 +1,12 @@
 import Phaser from 'phaser';
+import { SHOWER_ASSET, SHOWER_HEAD, SOAP_ASSET } from '../../content/assets';
 import type { BathSpots } from '../../content/rooms';
-import { addStat, getState } from '../../core/state';
+import { addStat, getState, saveGame } from '../../core/state';
+import { playSfx } from '../audio';
 import type { Any } from '../entities/Any';
 
 const BUBBLE_TEXTURE = 'burbuja';
 const DROP_TEXTURE = 'gotita';
-const SOAP_HALF = { x: 68, y: 60 };
-const SOAP_OFFSET_Y = -66;
-const SHOWER_HALF = { x: 62, y: 100 };
-const SHOWER_OFFSET_Y = -110;
-const SOAP_WIDTH = 160;
-const SOAP_HEIGHT = 131;
-const SHOWER_WIDTH = 138;
-const SHOWER_HEIGHT = 220;
-const SHOWER_HEAD_X = 18;
-const SHOWER_HEAD_Y = -142;
 const SUDS_COUNT = 20;
 const BUBBLE_CLEAN = 5;
 const BUBBLE_DROP_MS = 130;
@@ -89,14 +81,14 @@ export class Bathroom {
     this.soapHome = { ...spots.soap };
     this.showerHome = { ...spots.shower };
     this.soap = scene.add
-      .image(spots.soap.x, spots.soap.y, 'soap')
+      .image(spots.soap.x, spots.soap.y, SOAP_ASSET.key)
       .setOrigin(0.5, 1)
-      .setDisplaySize(SOAP_WIDTH, SOAP_HEIGHT)
+      .setDisplaySize(SOAP_ASSET.width, SOAP_ASSET.height)
       .setDepth(4);
     this.shower = scene.add
-      .image(spots.shower.x, spots.shower.y, 'shower')
+      .image(spots.shower.x, spots.shower.y, SHOWER_ASSET.key)
       .setOrigin(0.5, 1)
-      .setDisplaySize(SHOWER_WIDTH, SHOWER_HEIGHT)
+      .setDisplaySize(SHOWER_ASSET.width, SHOWER_ASSET.height)
       .setDepth(5);
   }
 
@@ -138,7 +130,7 @@ export class Bathroom {
     this.pointer.y = wy;
     this.soapAccum = 0;
     if (kind === 'soap') {
-      if (!this.moved) this.applySuds();
+      if (!this.moved) playSfx(this.scene, 'click', 0.35);
       this.returnHome(this.soap, this.soapHome, 'soap');
       return;
     }
@@ -195,12 +187,17 @@ export class Bathroom {
       this.rinseAccum -= BUBBLE_DROP_MS;
       this.dropBubble();
       addStat('limpieza', BUBBLE_CLEAN);
+      saveGame();
       if (getState().stats.limpieza >= 100) {
         this.dropRemainingBubbles();
         this.rinseAccum = 0;
         break;
       }
     }
+  }
+
+  count(): number {
+    return this.bubbles.length;
   }
 
   destroy(): void {
@@ -235,31 +232,16 @@ export class Bathroom {
 
   private hitSoap(wx: number, wy: number): boolean {
     return (
-      Math.abs(wx - this.soap.x) <= SOAP_HALF.x &&
-      Math.abs(wy - (this.soap.y + SOAP_OFFSET_Y)) <= SOAP_HALF.y
+      Math.abs(wx - this.soap.x) <= SOAP_ASSET.half.x &&
+      Math.abs(wy - (this.soap.y + SOAP_ASSET.offsetY)) <= SOAP_ASSET.half.y
     );
   }
 
   private hitShower(wx: number, wy: number): boolean {
     return (
-      Math.abs(wx - this.shower.x) <= SHOWER_HALF.x &&
-      Math.abs(wy - (this.shower.y + SHOWER_OFFSET_Y)) <= SHOWER_HALF.y
+      Math.abs(wx - this.shower.x) <= SHOWER_ASSET.half.x &&
+      Math.abs(wy - (this.shower.y + SHOWER_ASSET.offsetY)) <= SHOWER_ASSET.half.y
     );
-  }
-
-  private applySuds(): void {
-    if (this.destroyed || !this.any.isVisible()) return;
-    const missing = SUDS_COUNT - this.bubbles.length;
-    if (missing <= 0) return;
-    const bounds = this.any.bounds();
-    for (let i = 0; i < missing; i += 1) {
-      const marginX = 18;
-      const marginTop = 24;
-      const marginBottom = 24;
-      const x = bounds.x + marginX + Math.random() * Math.max(1, bounds.width - marginX * 2);
-      const y = bounds.y + marginTop + Math.random() * Math.max(1, bounds.height - marginTop - marginBottom);
-      this.spawnBubble(x, y);
-    }
   }
 
   private addSudsAt(wx: number, wy: number): void {
@@ -326,8 +308,8 @@ export class Bathroom {
   }
 
   private spawnDrop(): void {
-    const x = this.shower.x + SHOWER_HEAD_X + Phaser.Math.Between(-22, 22);
-    const y = this.shower.y + SHOWER_HEAD_Y;
+    const x = this.shower.x + SHOWER_HEAD.x + Phaser.Math.Between(-22, 22);
+    const y = this.shower.y + SHOWER_HEAD.y;
     const drop = this.scene.add
       .image(x, y, DROP_TEXTURE)
       .setDepth(6)

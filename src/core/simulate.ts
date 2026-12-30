@@ -23,6 +23,25 @@ export const NEGLECT_PER_MIN = 0.55;
 export const NEGLECT_THRESHOLD = 10;
 export const MAX_OFFLINE_MINUTES = 24 * 60;
 
+function neglectMinutes(minutes: number, asleep: boolean, current: Stats): number {
+  if (minutes <= 0) return 0;
+  const rate = asleep ? ASLEEP_PER_MIN : PER_MIN;
+  let hambre = current.hambre;
+  let sed = current.sed;
+  let sueno = current.sueno;
+  let neglected = 0;
+  let left = minutes;
+  while (left > 0) {
+    const step = Math.min(1, left);
+    if (hambre < NEGLECT_THRESHOLD || sed < NEGLECT_THRESHOLD || sueno < NEGLECT_THRESHOLD) neglected += step;
+    hambre -= rate.hambre * step;
+    sed -= rate.sed * step;
+    sueno -= rate.sueno * step;
+    left -= step;
+  }
+  return neglected;
+}
+
 export function decay(minutes: number, asleep: boolean): void {
   if (minutes <= 0) return;
   const state = getState();
@@ -39,9 +58,8 @@ export function decay(minutes: number, asleep: boolean): void {
     }
     patch[id] = current[id] - rate[id] * effective;
   }
-  const neglected =
-    current.hambre < NEGLECT_THRESHOLD || current.sed < NEGLECT_THRESHOLD || current.sueno < NEGLECT_THRESHOLD;
-  if (neglected) patch.salud = (patch.salud ?? 0) - NEGLECT_PER_MIN * minutes;
+  const neglected = neglectMinutes(minutes, asleep, current);
+  if (neglected > 0) patch.salud = (patch.salud ?? current.salud) - NEGLECT_PER_MIN * neglected;
   setStats(patch);
 }
 
@@ -52,10 +70,20 @@ export function applyOffline(): void {
   if (state.asleep && state.stats.sueno >= 100) setAsleep(false);
 }
 
+let lastTick = Date.now();
+
+export function tick(now = Date.now()): void {
+  const minutes = Math.min(Math.max((now - lastTick) / 60000, 0), MAX_OFFLINE_MINUTES);
+  lastTick = now;
+  const state = getState();
+  if (minutes > 0) decay(minutes, state.asleep);
+  if (state.asleep && state.stats.sueno >= 100) setAsleep(false);
+}
+
 export function startClock(): void {
-  window.setInterval(() => {
-    const state = getState();
-    decay(1 / 60, state.asleep);
-    if (state.asleep && state.stats.sueno >= 100) setAsleep(false);
-  }, 1000);
+  lastTick = Date.now();
+  window.setInterval(() => tick(), 1000);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') tick();
+  });
 }

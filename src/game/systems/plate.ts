@@ -1,22 +1,52 @@
 import Phaser from 'phaser';
-import { FOODS_BY_ID, foodTexture, type Food } from '../../content/foods';
+import { FOOD_LAYOUT, foodImageUrl } from '../../content/assets';
+import { FOODS, FOODS_BY_ID, foodTexture, type Food } from '../../content/foods';
 import { feedAny } from '../../core/actions/eating';
 import { emit } from '../../core/events';
 import { EAT_TOTAL_MS } from '../entities/Any';
 
-export const BITE_RADIUS = 100;
-const DEFAULT_FOOD_ID = 'agua';
-const FOOD_SIZE = 145;
-const FOOD_CENTER_Y = -55;
-const HIT_HALF_W = 88;
-const HIT_TOP = -120;
-const HIT_BOTTOM = 45;
+export const BITE_RADIUS = FOOD_LAYOUT.biteRadius;
+const MISSING_TEXTURE = 'food_missing';
 
-let lastFoodId: string = DEFAULT_FOOD_ID;
+let lastFoodId: string = FOODS[0]?.id ?? '';
 let activePlate: FoodPlate | null = null;
+const warnedMissing = new Set<string>();
 
-export function currentPlateFoodId(): string {
-  return lastFoodId;
+function defaultFood(): Food | null {
+  const remembered = FOODS_BY_ID.get(lastFoodId);
+  if (remembered) return remembered;
+  const fallback = FOODS[0] ?? null;
+  if (fallback) lastFoodId = fallback.id;
+  return fallback;
+}
+
+function warnMissingFood(id: string): void {
+  if (warnedMissing.has(id)) return;
+  warnedMissing.add(id);
+  console.warn(`[food] falta el sprite de "${id}" (assets/comida/${id}.webp)`);
+}
+
+function ensureMissingTexture(scene: Phaser.Scene): void {
+  if (scene.textures.exists(MISSING_TEXTURE)) return;
+  const canvas = document.createElement('canvas');
+  canvas.width = 128;
+  canvas.height = 128;
+  const ctx = canvas.getContext('2d');
+  if (ctx) {
+    ctx.fillStyle = '#fdf3e6';
+    ctx.beginPath();
+    ctx.arc(64, 64, 56, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#96432a';
+    ctx.lineWidth = 6;
+    ctx.stroke();
+    ctx.fillStyle = '#3b2433';
+    ctx.font = 'bold 64px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('?', 64, 68);
+  }
+  scene.textures.addCanvas(MISSING_TEXTURE, canvas);
 }
 
 export function setPlateFoodById(id: string): boolean {
@@ -28,7 +58,7 @@ export class FoodPlate {
   private readonly container: Phaser.GameObjects.Container;
   private readonly food: Phaser.GameObjects.Image;
   private readonly home: { x: number; y: number };
-  private foodDef: Food;
+  private foodDef: Food | null;
   private isDragging = false;
   private nearMouth = false;
   private eating = false;
@@ -43,21 +73,22 @@ export class FoodPlate {
     y: number,
   ) {
     this.home = { x, y };
-    this.foodDef = FOODS_BY_ID.get(lastFoodId) ?? (FOODS_BY_ID.get(DEFAULT_FOOD_ID) as Food);
+    this.foodDef = defaultFood();
 
-    this.food = scene.add.image(0, FOOD_CENTER_Y, '__WHITE').setVisible(false);
-    this.food.setDisplaySize(FOOD_SIZE, FOOD_SIZE);
+    this.food = scene.add.image(0, FOOD_LAYOUT.centerY, '__WHITE').setVisible(false);
+    this.food.setDisplaySize(FOOD_LAYOUT.size, FOOD_LAYOUT.size);
 
     this.container = scene.add.container(x, y, [this.food]).setDepth(4);
     activePlate = this;
-    this.setFood(this.foodDef.id);
+    if (this.foodDef) this.setFood(this.foodDef.id);
+    else this.food.setVisible(false);
   }
 
   get dragging(): boolean {
     return this.isDragging;
   }
 
-  get currentFood(): Food {
+  get currentFood(): Food | null {
     return this.foodDef;
   }
 
@@ -71,24 +102,26 @@ export class FoodPlate {
   }
 
   containsPoint(wx: number, wy: number): boolean {
-    if (this.eating) return false;
+    if (this.eating || !this.foodDef) return false;
     const dx = wx - this.container.x;
     const dy = wy - this.container.y;
-    return Math.abs(dx) <= HIT_HALF_W && dy >= HIT_TOP && dy <= HIT_BOTTOM;
+    return (
+      Math.abs(dx) <= FOOD_LAYOUT.hitHalfW && dy >= FOOD_LAYOUT.hitTop && dy <= FOOD_LAYOUT.hitBottom
+    );
   }
 
   beginDrag(wx: number, wy: number): void {
-    if (this.eating) return;
+    if (this.eating || !this.foodDef) return;
     this.killReturnTween();
     this.isDragging = true;
     this.grab = { x: this.container.x - wx, y: this.container.y - wy };
   }
 
   drag(wx: number, wy: number, mouth: { x: number; y: number }): void {
-    if (!this.isDragging) return;
+    if (!this.isDragging || !this.foodDef) return;
     this.container.setPosition(wx + this.grab.x, wy + this.grab.y);
     const cx = this.container.x;
-    const cy = this.container.y + FOOD_CENTER_Y;
+    const cy = this.container.y + FOOD_LAYOUT.centerY;
     const near = Phaser.Math.Distance.Between(cx, cy, mouth.x, mouth.y) <= BITE_RADIUS;
     if (near !== this.nearMouth) {
       this.nearMouth = near;
@@ -100,15 +133,16 @@ export class FoodPlate {
     if (!this.isDragging) return;
     this.isDragging = false;
     const cx = this.container.x;
-    const cy = this.container.y + FOOD_CENTER_Y;
-    const near = Phaser.Math.Distance.Between(cx, cy, mouth.x, mouth.y) <= BITE_RADIUS;
-    if (this.nearMouth) {
+    const cy = this.container.y + FOOD_LAYOUT.centerY;
+    const near =
+      this.foodDef !== null && Phaser.Math.Distance.Between(cx, cy, mouth.x, mouth.y) <= BITE_RADIUS;
+    if (near && this.foodDef) {
       this.nearMouth = false;
-      emit('any:mouth', false);
-    }
-    if (near) {
       const result = feedAny(this.foodDef);
       if (result === 'ate') this.hideForEating();
+    } else if (this.nearMouth) {
+      this.nearMouth = false;
+      emit('any:mouth', false);
     }
     this.returnHome();
   }
@@ -138,7 +172,7 @@ export class FoodPlate {
     this.showTimer = this.scene.time.delayedCall(EAT_TOTAL_MS, () => {
       this.showTimer = null;
       this.eating = false;
-      if (!this.destroyed) this.food.setVisible(true);
+      if (!this.destroyed && this.foodDef) this.food.setVisible(true);
     });
   }
 
@@ -176,14 +210,20 @@ export class FoodPlate {
     img.onload = () => {
       if (this.destroyed || !img.width) return;
       if (!this.scene.textures.exists(key)) this.scene.textures.addImage(key, img);
-      if (this.foodDef.id === id) this.showTexture(key);
+      if (this.foodDef?.id === id) this.showTexture(key);
     };
-    img.src = `${import.meta.env.BASE_URL}assets/comida/${id}.webp`;
+    img.onerror = () => {
+      if (this.destroyed) return;
+      warnMissingFood(id);
+      ensureMissingTexture(this.scene);
+      if (this.foodDef?.id === id) this.showTexture(MISSING_TEXTURE);
+    };
+    img.src = foodImageUrl(id);
   }
 
   private showTexture(key: string): void {
     this.food.setTexture(key);
-    this.food.setDisplaySize(FOOD_SIZE, FOOD_SIZE);
-    this.food.setVisible(!this.eating);
+    this.food.setDisplaySize(FOOD_LAYOUT.size, FOOD_LAYOUT.size);
+    this.food.setVisible(!this.eating && this.foodDef !== null);
   }
 }

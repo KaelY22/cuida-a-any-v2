@@ -29,7 +29,6 @@ export class Pan {
   }
 
   begin(pointer: Phaser.Input.Pointer): void {
-    if (!pointer.wasTouch) return;
     this.tween?.remove();
     this.tween = null;
     const cam = this.scene.cameras.main;

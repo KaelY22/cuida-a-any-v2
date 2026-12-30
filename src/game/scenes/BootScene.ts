@@ -1,7 +1,8 @@
 import Phaser from 'phaser';
-import { ANY_FRAMES } from '../entities/Any';
-import { SFX_KEYS, sfxUrl } from '../audio';
+import { ANY_FRAME_KEYS, SHOWER_ASSET, SOAP_ASSET, anyUrl } from '../../content/assets';
 import { getState } from '../../core/state';
+import { finishLoader, setLoaderProgress } from '../../ui/loader';
+import { SFX_KEYS, sfxUrl } from '../audio';
 
 export class BootScene extends Phaser.Scene {
   constructor() {
@@ -9,17 +10,22 @@ export class BootScene extends Phaser.Scene {
   }
 
   preload(): void {
-    for (const key of ANY_FRAMES) {
-      this.load.image(key, `${import.meta.env.BASE_URL}assets/any/${key}.webp`);
+    this.load.on('progress', (value: number) => setLoaderProgress(value));
+    this.load.on('loaderror', (file: Phaser.Loader.File) => {
+      console.warn(`[assets] no se pudo cargar ${file.key} (${file.url})`);
+    });
+    for (const key of ANY_FRAME_KEYS) {
+      this.load.image(key, anyUrl(key));
     }
-    this.load.image('soap', `${import.meta.env.BASE_URL}assets/bath/jabon.webp`);
-    this.load.image('shower', `${import.meta.env.BASE_URL}assets/bath/regadera.webp`);
+    this.load.image(SOAP_ASSET.key, SOAP_ASSET.url);
+    this.load.image(SHOWER_ASSET.key, SHOWER_ASSET.url);
     for (const key of SFX_KEYS) {
       this.load.audio(key, sfxUrl(key));
     }
   }
 
   create(): void {
+    finishLoader();
     this.scene.start('Room', { roomId: getState().roomId });
   }
 }

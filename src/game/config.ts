@@ -6,6 +6,7 @@ export const gameConfig: Phaser.Types.Core.GameConfig = {
   type: Phaser.AUTO,
   parent: 'game',
   transparent: true,
+  disableContextMenu: true,
   scale: {
     mode: Phaser.Scale.RESIZE,
     width: window.innerWidth,

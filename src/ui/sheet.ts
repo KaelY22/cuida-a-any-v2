@@ -9,6 +9,25 @@ export interface Sheet {
 }
 
 const CLOSE_MS = 200;
+const sheetStack: Sheet[] = [];
+let escapeBound = false;
+
+function bindEscape(): void {
+  if (escapeBound) return;
+  escapeBound = true;
+  window.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape') return;
+    const top = sheetStack[sheetStack.length - 1];
+    if (!top) return;
+    event.preventDefault();
+    top.close();
+  });
+}
+
+function removeFromStack(sheet: Sheet): void {
+  const index = sheetStack.indexOf(sheet);
+  if (index >= 0) sheetStack.splice(index, 1);
+}
 
 export function createSheet(options: { title: string; className?: string }): Sheet {
   const root = document.createElement('div');
@@ -53,6 +72,8 @@ export function createSheet(options: { title: string; className?: string }): She
     open(): void {
       if (open) return;
       open = true;
+      removeFromStack(sheet);
+      sheetStack.push(sheet);
       window.clearTimeout(hideTimer);
       root.hidden = false;
       window.requestAnimationFrame(() => {
@@ -62,6 +83,7 @@ export function createSheet(options: { title: string; className?: string }): She
     close(): void {
       if (!open) return;
       open = false;
+      removeFromStack(sheet);
       root.classList.remove('is-open');
       hideTimer = window.setTimeout(() => {
         if (!open) root.hidden = true;
@@ -76,12 +98,10 @@ export function createSheet(options: { title: string; className?: string }): She
     },
   };
 
+  bindEscape();
   closeButton.addEventListener('click', () => sheet.close());
   root.addEventListener('pointerdown', (event) => {
     if (event.target === root) sheet.close();
-  });
-  window.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape' && sheet.isOpen()) sheet.close();
   });
 
   return sheet;

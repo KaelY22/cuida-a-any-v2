@@ -1,3 +1,4 @@
+import { foodImageUrl } from '../content/assets';
 import { FOODS, FOOD_KINDS, KIND_LABELS, type FoodKind } from '../content/foods';
 import { setPlateFoodById } from '../game/systems/plate';
 import { createSheet, type Sheet } from './sheet';
@@ -20,18 +21,18 @@ const KIND_ICONS: Record<FoodKind, string> = {
 
 const BIN_ART: Record<'left' | 'right', string[]> = {
   left: [
-    `<svg viewBox="0 0 44 62" aria-hidden="true"><g stroke="#3d2015" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round"><path d="M11 14h5v9c0 3.5 7 4.5 7 11.5V55a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5V34.5C4 27.5 11 26.5 11 23Z" fill="#fffaf3"/><rect x="8.5" y="4" width="10" height="10" rx="3.5" fill="#6cc3ea"/><rect x="6" y="38" width="15" height="12" rx="2.5" fill="#a9dcf3"/><path d="M10 44h7" fill="none"/><rect x="26" y="31" width="15" height="29" rx="5" fill="#ffd6dd"/><rect x="24.5" y="23" width="18" height="9" rx="3" fill="#ee7a8e"/><circle cx="31" cy="44" r="2.6" fill="#e0526c" stroke="none"/><circle cx="36" cy="50" r="2.2" fill="#e0526c" stroke="none"/></g></svg>`,
-    `<svg viewBox="0 0 44 62" aria-hidden="true"><g stroke="#3d2015" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round"><path d="M10 16h6v9c0 3 5 4 5 10v22a4.5 4.5 0 0 1-4.5 4.5h-7A4.5 4.5 0 0 1 5 57V35c0-6 5-7 5-10Z" fill="#bfe6b8"/><rect x="8.5" y="6" width="9" height="10" rx="3" fill="#e0834d"/><rect x="6.5" y="38" width="14" height="12" rx="2.5" fill="#fffaf3"/><rect x="25" y="34" width="16" height="26" rx="5" fill="#ffb765"/><rect x="23.5" y="26" width="19" height="9" rx="3" fill="#fffaf3"/><circle cx="33" cy="47" r="4.5" fill="#fffaf3"/><path d="M33 42.5v9M28.5 47h9" fill="none" stroke-width="1.6"/></g></svg>`,
-    `<svg viewBox="0 0 44 62" aria-hidden="true"><g stroke="#3d2015" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round"><rect x="4" y="33" width="16" height="27" rx="5" fill="#8fd0ef"/><path d="M4 40h16M4 53h16" fill="none"/><path d="M10 46h4" fill="none"/><rect x="24" y="28" width="16" height="32" rx="5" fill="#f6e3a1"/><path d="M24 37h16" fill="none"/><rect x="27" y="42" width="10" height="9" rx="2" fill="#ee9a52" stroke="none"/><circle cx="32" cy="23" r="5" fill="#f6e3a1"/></g></svg>`,
+    `<svg viewBox="0 0 44 62" aria-hidden="true"><g stroke="var(--ink-hard)" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round"><path d="M11 14h5v9c0 3.5 7 4.5 7 11.5V55a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5V34.5C4 27.5 11 26.5 11 23Z" fill="var(--paper-hi)"/><rect x="8.5" y="4" width="10" height="10" rx="3.5" fill="var(--frost)"/><rect x="6" y="38" width="15" height="12" rx="2.5" fill="var(--frost-mid)"/><path d="M10 44h7" fill="none"/><rect x="26" y="31" width="15" height="29" rx="5" fill="var(--art-rose-hi)"/><rect x="24.5" y="23" width="18" height="9" rx="3" fill="var(--art-blush)"/><circle cx="31" cy="44" r="2.6" fill="var(--art-berry)" stroke="none"/><circle cx="36" cy="50" r="2.2" fill="var(--art-berry)" stroke="none"/></g></svg>`,
+    `<svg viewBox="0 0 44 62" aria-hidden="true"><g stroke="var(--ink-hard)" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round"><path d="M10 16h6v9c0 3 5 4 5 10v22a4.5 4.5 0 0 1-4.5 4.5h-7A4.5 4.5 0 0 1 5 57V35c0-6 5-7 5-10Z" fill="var(--art-green)"/><rect x="8.5" y="6" width="9" height="10" rx="3" fill="var(--kind-comida)"/><rect x="6.5" y="38" width="14" height="12" rx="2.5" fill="var(--paper-hi)"/><rect x="25" y="34" width="16" height="26" rx="5" fill="var(--accent-glow)"/><rect x="23.5" y="26" width="19" height="9" rx="3" fill="var(--paper-hi)"/><circle cx="33" cy="47" r="4.5" fill="var(--paper-hi)"/><path d="M33 42.5v9M28.5 47h9" fill="none" stroke-width="1.6"/></g></svg>`,
+    `<svg viewBox="0 0 44 62" aria-hidden="true"><g stroke="var(--ink-hard)" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round"><rect x="4" y="33" width="16" height="27" rx="5" fill="var(--frost-mid)"/><path d="M4 40h16M4 53h16" fill="none"/><path d="M10 46h4" fill="none"/><rect x="24" y="28" width="16" height="32" rx="5" fill="var(--art-butter)"/><path d="M24 37h16" fill="none"/><rect x="27" y="42" width="10" height="9" rx="2" fill="var(--kind-comida)" stroke="none"/><circle cx="32" cy="23" r="5" fill="var(--art-butter)"/></g></svg>`,
   ],
   right: [
-    `<svg viewBox="0 0 44 62" aria-hidden="true"><g stroke="#3d2015" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round"><path d="M11 18h6v8c0 3 6 4.5 6 10v21a5 5 0 0 1-5 5H10a5 5 0 0 1-5-5V36c0-5.5 6-7 6-10Z" fill="#e9574f"/><rect x="9" y="7" width="10" height="11" rx="3.5" fill="#fffaf3"/><rect x="6" y="40" width="16" height="11" rx="2.5" fill="#fffaf3"/><path d="M10 45.5h8" fill="none"/><rect x="25" y="40" width="16" height="20" rx="3" fill="#f6e3a1"/><path d="M25 45h16M31 45v15" fill="none" stroke-width="1.8"/><rect x="27" y="31" width="12" height="9" rx="2.5" fill="#8fd0ef"/></g></svg>`,
-    `<svg viewBox="0 0 44 62" aria-hidden="true"><g stroke="#3d2015" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round"><rect x="24" y="28" width="16" height="32" rx="5" fill="#d8efb5"/><rect x="22.5" y="20" width="19" height="9" rx="3" fill="#e0834d"/><circle cx="30" cy="42" r="3" fill="#8fbf6a" stroke="none"/><circle cx="35" cy="50" r="2.8" fill="#8fbf6a" stroke="none"/><path d="M11 20h5v8c0 3 5 4 5 9.5V55a4.5 4.5 0 0 1-4.5 4.5H9A4.5 4.5 0 0 1 4.5 55V37.5c0-5.5 6.5-6.5 6.5-9.5Z" fill="#a9dcf3"/><rect x="8" y="8" width="11" height="12" rx="3.5" fill="#5aa7d6"/><rect x="6.5" y="40" width="14" height="11" rx="2.5" fill="#fffaf3"/></g></svg>`,
-    `<svg viewBox="0 0 44 62" aria-hidden="true"><g stroke="#3d2015" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round"><rect x="4" y="34" width="16" height="26" rx="5" fill="#ee7a8e"/><path d="M4 41h16M4 53h16" fill="none"/><path d="M10 47h4" fill="none"/><rect x="24" y="24" width="16" height="36" rx="5" fill="#fffaf3"/><rect x="22.5" y="16" width="19" height="9" rx="3" fill="#bfe6b8"/><path d="M27 40h10v11H27Z" fill="#bfe6b8" stroke="none"/></g></svg>`,
+    `<svg viewBox="0 0 44 62" aria-hidden="true"><g stroke="var(--ink-hard)" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round"><path d="M11 18h6v8c0 3 6 4.5 6 10v21a5 5 0 0 1-5 5H10a5 5 0 0 1-5-5V36c0-5.5 6-7 6-10Z" fill="var(--art-tomato)"/><rect x="9" y="7" width="10" height="11" rx="3.5" fill="var(--paper-hi)"/><rect x="6" y="40" width="16" height="11" rx="2.5" fill="var(--paper-hi)"/><path d="M10 45.5h8" fill="none"/><rect x="25" y="40" width="16" height="20" rx="3" fill="var(--art-butter)"/><path d="M25 45h16M31 45v15" fill="none" stroke-width="1.8"/><rect x="27" y="31" width="12" height="9" rx="2.5" fill="var(--frost-mid)"/></g></svg>`,
+    `<svg viewBox="0 0 44 62" aria-hidden="true"><g stroke="var(--ink-hard)" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round"><rect x="24" y="28" width="16" height="32" rx="5" fill="var(--art-green-hi)"/><rect x="22.5" y="20" width="19" height="9" rx="3" fill="var(--kind-comida)"/><circle cx="30" cy="42" r="3" fill="var(--art-green-deep)" stroke="none"/><circle cx="35" cy="50" r="2.8" fill="var(--art-green-deep)" stroke="none"/><path d="M11 20h5v8c0 3 5 4 5 9.5V55a4.5 4.5 0 0 1-4.5 4.5H9A4.5 4.5 0 0 1 4.5 55V37.5c0-5.5 6.5-6.5 6.5-9.5Z" fill="var(--frost-mid)"/><rect x="8" y="8" width="11" height="12" rx="3.5" fill="var(--frost)"/><rect x="6.5" y="40" width="14" height="11" rx="2.5" fill="var(--paper-hi)"/></g></svg>`,
+    `<svg viewBox="0 0 44 62" aria-hidden="true"><g stroke="var(--ink-hard)" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round"><rect x="4" y="34" width="16" height="26" rx="5" fill="var(--art-blush)"/><path d="M4 41h16M4 53h16" fill="none"/><path d="M10 47h4" fill="none"/><rect x="24" y="24" width="16" height="36" rx="5" fill="var(--paper-hi)"/><rect x="22.5" y="16" width="19" height="9" rx="3" fill="var(--art-green)"/><path d="M27 40h10v11H27Z" fill="var(--art-green)" stroke="none"/></g></svg>`,
   ],
 };
 
-const LEAF = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19C4 11 9 5 19 5c0 10-5 15-13 14Z" fill="currentColor"/><path d="M5 19C8.5 14.5 11.5 11.5 15.5 9" fill="none" stroke="#fffaf3" stroke-width="1.8" stroke-linecap="round"/></svg>`;
+const LEAF = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19C4 11 9 5 19 5c0 10-5 15-13 14Z" fill="currentColor"/><path d="M5 19C8.5 14.5 11.5 11.5 15.5 9" fill="none" stroke="var(--paper-hi)" stroke-width="1.8" stroke-linecap="round"/></svg>`;
 
 function createBin(side: 'left' | 'right'): HTMLElement {
   const bins = document.createElement('div');
@@ -124,10 +125,15 @@ export function mountPantry(): void {
         button.dataset.id = food.id;
 
         const img = document.createElement('img');
-        img.src = `${import.meta.env.BASE_URL}assets/comida/${food.id}.webp`;
+        img.src = foodImageUrl(food.id);
         img.alt = '';
         img.loading = 'lazy';
         img.draggable = false;
+        img.addEventListener('error', () => {
+          button.classList.add('is-missing');
+          img.hidden = true;
+          console.warn(`[food] falta el sprite de "${food.id}" (assets/comida/${food.id}.webp)`);
+        });
 
         const name = document.createElement('span');
         name.textContent = food.name;

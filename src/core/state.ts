@@ -1,11 +1,19 @@
 import { INITIAL_STATS, STAT_IDS, type StatId, type Stats } from '../content/stats';
-import { ROOMS, type RoomId } from '../content/rooms';
+import { ROOM_ORDER, type RoomId } from '../content/rooms';
 import { emit } from './events';
 
 export const SAVE_KEY = 'any2_save';
-export const SAVE_VERSION = 4;
+export const SAVE_CORRUPT_KEY = 'any2_save_corrupt';
+export const SAVE_VERSION = 5;
 export const AUTOSAVE_MS = 15000;
+export const SAVE_THROTTLE_MS = 1200;
 export const FULL_HOLD_MS = 5 * 60 * 1000;
+export const DEFAULT_VOLUME = 0.8;
+
+export interface GameSettings {
+  muted: boolean;
+  volume: number;
+}
 
 export interface GameState {
   v: number;
@@ -15,9 +23,21 @@ export interface GameState {
   savedAt: number;
   fullUntil: Partial<Record<StatId, number>>;
   background: string | null;
+  settings: GameSettings;
+  onboarded: boolean;
 }
 
+export type ImportResult = { ok: true } | { ok: false; error: string };
+
 const clamp = (value: number): number => Math.min(100, Math.max(0, value));
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function defaultSettings(): GameSettings {
+  return { muted: false, volume: DEFAULT_VOLUME };
+}
 
 function fresh(): GameState {
   const state: GameState = {
@@ -28,6 +48,8 @@ function fresh(): GameState {
     savedAt: Date.now(),
     fullUntil: {},
     background: null,
+    settings: defaultSettings(),
+    onboarded: false,
   };
   const until = Date.now() + FULL_HOLD_MS;
   for (const id of STAT_IDS) {
@@ -36,68 +58,193 @@ function fresh(): GameState {
   return state;
 }
 
+type RawSave = Record<string, unknown>;
+
+const MIGRATIONS: ReadonlyArray<{ to: number; run: (data: RawSave) => void }> = [
+  {
+    to: 4,
+    run: (data) => {
+      if (data.roomId === 'vestidor') data.roomId = 'habitacion';
+      if (typeof data.background !== 'string') data.background = null;
+    },
+  },
+  {
+    to: 5,
+    run: (data) => {
+      if (!isRecord(data.settings)) data.settings = defaultSettings();
+      if (typeof data.onboarded !== 'boolean') data.onboarded = false;
+    },
+  },
+];
+
+function upgrade(raw: RawSave, from: number): RawSave {
+  const data: RawSave = { ...raw };
+  for (const step of MIGRATIONS) {
+    if (step.to > from) step.run(data);
+  }
+  data.v = SAVE_VERSION;
+  return data;
+}
+
+function normalizeStats(raw: unknown): Stats {
+  const stats: Stats = { ...INITIAL_STATS };
+  if (!isRecord(raw)) return stats;
+  for (const id of STAT_IDS) {
+    const value = raw[id];
+    if (typeof value === 'number' && Number.isFinite(value)) stats[id] = clamp(value);
+  }
+  return stats;
+}
+
+function normalizeSettings(raw: unknown): GameSettings {
+  const settings = defaultSettings();
+  if (!isRecord(raw)) return settings;
+  if (typeof raw.muted === 'boolean') settings.muted = raw.muted;
+  if (typeof raw.volume === 'number' && Number.isFinite(raw.volume)) {
+    settings.volume = Math.min(1, Math.max(0, raw.volume));
+  }
+  return settings;
+}
+
+function sanitize(data: RawSave): GameState {
+  const now = Date.now();
+  const base = fresh();
+  base.stats = normalizeStats(data.stats);
+  if (isRecord(data.fullUntil)) {
+    for (const id of STAT_IDS) {
+      const value = data.fullUntil[id];
+      if (typeof value === 'number' && Number.isFinite(value)) {
+        base.fullUntil[id] = Math.min(value, now + FULL_HOLD_MS);
+      }
+    }
+  }
+  for (const id of STAT_IDS) {
+    if (base.stats[id] >= 100) {
+      if (typeof base.fullUntil[id] !== 'number') base.fullUntil[id] = now + FULL_HOLD_MS;
+    } else {
+      delete base.fullUntil[id];
+    }
+  }
+  if (data.roomId === 'vestidor') base.roomId = 'habitacion';
+  else if (typeof data.roomId === 'string' && ROOM_ORDER.includes(data.roomId as RoomId)) {
+    base.roomId = data.roomId as RoomId;
+  }
+  if (typeof data.asleep === 'boolean') base.asleep = data.asleep;
+  if (typeof data.savedAt === 'number' && Number.isFinite(data.savedAt)) base.savedAt = data.savedAt;
+  if (typeof data.background === 'string') base.background = data.background;
+  base.settings = normalizeSettings(data.settings);
+  if (typeof data.onboarded === 'boolean') base.onboarded = data.onboarded;
+  return base;
+}
+
+export function migrateSave(raw: unknown): { state: GameState; future: boolean } {
+  if (!isRecord(raw)) return { state: fresh(), future: false };
+  const version = typeof raw.v === 'number' && Number.isFinite(raw.v) ? Math.floor(raw.v) : 1;
+  if (version > SAVE_VERSION) return { state: sanitize(raw), future: true };
+  return { state: sanitize(upgrade(raw, version)), future: false };
+}
+
 let state: GameState = fresh();
-let memoryOnly = false;
+let saveEnabled = true;
+let lastWriteAt = 0;
+let pendingSave = 0;
 
 export function getState(): GameState {
   return state;
 }
 
-function migrate(raw: unknown): GameState {
-  const base = fresh();
-  if (!raw || typeof raw !== 'object') return base;
-  const data = raw as {
-    stats?: Partial<Record<StatId, unknown>>;
-    roomId?: unknown;
-    asleep?: unknown;
-    savedAt?: unknown;
-    fullUntil?: Partial<Record<StatId, unknown>>;
-    background?: unknown;
-  };
-  if (data.stats && typeof data.stats === 'object') {
-    for (const id of STAT_IDS) {
-      const value = data.stats[id];
-      if (typeof value === 'number' && Number.isFinite(value)) base.stats[id] = clamp(value);
-    }
-  }
-  if (data.fullUntil && typeof data.fullUntil === 'object') {
-    for (const id of STAT_IDS) {
-      const value = data.fullUntil[id];
-      if (typeof value === 'number' && Number.isFinite(value)) base.fullUntil[id] = value;
-    }
-  }
-  const until = Date.now() + FULL_HOLD_MS;
-  for (const id of STAT_IDS) {
-    if (base.stats[id] >= 100 && typeof base.fullUntil[id] !== 'number') base.fullUntil[id] = until;
-    if (base.stats[id] < 100) delete base.fullUntil[id];
-  }
-  if (data.roomId === 'vestidor') base.roomId = 'habitacion';
-  else if (typeof data.roomId === 'string' && data.roomId in ROOMS) base.roomId = data.roomId as RoomId;
-  if (typeof data.asleep === 'boolean') base.asleep = data.asleep;
-  if (typeof data.savedAt === 'number' && Number.isFinite(data.savedAt)) base.savedAt = data.savedAt;
-  if (typeof data.background === 'string') base.background = data.background;
-  return base;
+export function isSaveEnabled(): boolean {
+  return saveEnabled;
+}
+
+export function setSaveEnabled(enabled: boolean): void {
+  saveEnabled = enabled;
+  if (!enabled) clearPendingSave();
 }
 
 export function loadGame(): GameState {
+  saveEnabled = true;
+  lastWriteAt = 0;
+  let raw: string | null = null;
   try {
-    const raw = localStorage.getItem(SAVE_KEY);
-    state = raw ? migrate(JSON.parse(raw) as unknown) : fresh();
+    raw = localStorage.getItem(SAVE_KEY);
   } catch {
-    memoryOnly = true;
+    saveEnabled = false;
     state = fresh();
+    return state;
   }
+  if (raw === null) {
+    state = fresh();
+    return state;
+  }
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    backupCorrupt(raw);
+    state = fresh();
+    return state;
+  }
+  if (!isRecord(parsed)) {
+    backupCorrupt(raw);
+    state = fresh();
+    return state;
+  }
+  const result = migrateSave(parsed);
+  state = result.state;
+  if (result.future) saveEnabled = false;
   return state;
 }
 
-export function saveGame(): void {
+function backupCorrupt(raw: string): void {
+  try {
+    localStorage.setItem(SAVE_CORRUPT_KEY, raw);
+  } catch {
+    return;
+  }
+  try {
+    localStorage.removeItem(SAVE_KEY);
+  } catch {
+    return;
+  }
+}
+
+function clearPendingSave(): void {
+  if (!pendingSave) return;
+  window.clearTimeout(pendingSave);
+  pendingSave = 0;
+}
+
+function writeSave(): void {
+  clearPendingSave();
+  if (!saveEnabled) return;
   state.savedAt = Date.now();
-  if (memoryOnly) return;
   try {
     localStorage.setItem(SAVE_KEY, JSON.stringify(state));
+    lastWriteAt = Date.now();
   } catch {
-    memoryOnly = true;
+    lastWriteAt = 0;
   }
+}
+
+export function saveGame(force = false): void {
+  if (!saveEnabled) return;
+  const now = Date.now();
+  const wait = SAVE_THROTTLE_MS - (now - lastWriteAt);
+  if (!force && wait > 0) {
+    if (!pendingSave) {
+      pendingSave = window.setTimeout(() => {
+        pendingSave = 0;
+        writeSave();
+      }, wait);
+    }
+    return;
+  }
+  writeSave();
+}
+
+export function flushSave(): void {
+  saveGame(true);
 }
 
 export function setStats(patch: Partial<Stats>): void {
@@ -115,15 +262,11 @@ export function setStats(patch: Partial<Stats>): void {
 }
 
 export function setStat(id: StatId, value: number): void {
-  const patch: Partial<Stats> = {};
-  patch[id] = value;
-  setStats(patch);
+  setStats({ [id]: value });
 }
 
 export function addStat(id: StatId, delta: number): void {
-  const patch: Partial<Stats> = {};
-  patch[id] = state.stats[id] + delta;
-  setStats(patch);
+  setStats({ [id]: state.stats[id] + delta });
 }
 
 export function setRoom(id: RoomId): void {
@@ -146,19 +289,62 @@ export function setBackground(id: string | null): void {
   saveGame();
 }
 
+export function setSettings(patch: Partial<GameSettings>): void {
+  const next: GameSettings = { ...state.settings, ...patch };
+  next.volume = Math.min(1, Math.max(0, next.volume));
+  if (next.muted === state.settings.muted && next.volume === state.settings.volume) return;
+  state.settings = next;
+  emit('settings:changed', { ...state.settings });
+  saveGame();
+}
+
+export function setOnboarded(): void {
+  if (state.onboarded) return;
+  state.onboarded = true;
+  saveGame(true);
+}
+
 export function resetSave(): void {
+  clearPendingSave();
   try {
     localStorage.removeItem(SAVE_KEY);
   } catch {
-    memoryOnly = true;
+    saveEnabled = false;
   }
   state = fresh();
+  saveEnabled = true;
+  lastWriteAt = 0;
+}
+
+export function exportSave(): string {
+  return JSON.stringify(state, null, 2);
+}
+
+export function importSave(text: string): ImportResult {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(text);
+  } catch {
+    return { ok: false, error: 'El archivo no es un JSON válido.' };
+  }
+  if (!isRecord(parsed) || !isRecord(parsed.stats)) {
+    return { ok: false, error: 'El archivo no es una partida de Cuida a Any.' };
+  }
+  const result = migrateSave(parsed);
+  if (result.future) return { ok: false, error: 'La partida es de una versión más nueva del juego.' };
+  state = result.state;
+  saveEnabled = true;
+  writeSave();
+  emit('stats:changed', { ...state.stats });
+  emit('any:slept', state.asleep);
+  emit('settings:changed', { ...state.settings });
+  return { ok: true };
 }
 
 export function watchAutosave(): void {
-  window.setInterval(saveGame, AUTOSAVE_MS);
-  window.addEventListener('pagehide', saveGame);
+  window.setInterval(() => saveGame(true), AUTOSAVE_MS);
+  window.addEventListener('pagehide', flushSave);
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'hidden') saveGame();
+    if (document.visibilityState === 'hidden') flushSave();
   });
 }

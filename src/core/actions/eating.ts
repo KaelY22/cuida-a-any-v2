@@ -1,4 +1,4 @@
-import { FOODS_BY_ID, type Food } from '../../content/foods';
+import { FOODS_BY_ID, KIND_DEFS, type Food } from '../../content/foods';
 import { emit } from '../events';
 import { getState, saveGame, setStats } from '../state';
 
@@ -9,19 +9,22 @@ export type FeedResult = 'ate' | 'refused';
 
 export function feedAny(food: Food): FeedResult {
   const current = getState().stats;
-  if (food.kind === 'medicina') {
-    if (Math.round(current.salud) >= 100) {
+  const kind = KIND_DEFS[food.kind];
+  if (kind.heal) {
+    const healthFull = Math.round(current.salud) >= 100;
+    if (healthFull) {
       emit('any:refused', undefined);
       return 'refused';
     }
-    setStats({ salud: current.salud + 22 });
+    setStats({ salud: current.salud + kind.heal });
     emit('any:ate', food);
     saveGame();
     return 'ate';
   }
-  const primaryValue = food.kind === 'bebida' ? current.sed : current.hambre;
+  const primaryValue = kind.fillStat ? current[kind.fillStat] : current.hambre;
   const primaryFull = Math.round(primaryValue) >= 100;
-  const nearFullRefuse = primaryValue >= NEAR_FULL_THRESHOLD && Math.random() < NEAR_FULL_REFUSE_CHANCE;
+  const nearFullRefuse =
+    kind.nearFullRefuse === true && primaryValue >= NEAR_FULL_THRESHOLD && Math.random() < NEAR_FULL_REFUSE_CHANCE;
   if (primaryFull || nearFullRefuse) {
     emit('any:refused', undefined);
     return 'refused';

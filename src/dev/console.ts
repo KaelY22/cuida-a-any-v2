@@ -28,6 +28,10 @@ export interface DevApi {
   hour(hour: number | null): void;
   save(): void;
   reset(): void;
+  bubbles(): number;
+  plate(): string | null;
+  camera(): { scrollX: number; scrollY: number; zoom: number; width: number; height: number } | null;
+  screen(wx: number, wy: number): { x: number; y: number } | null;
 }
 
 declare global {
@@ -77,6 +81,17 @@ export function setupDev(game: Phaser.Game): void {
     reset: () => {
       resetSave();
       window.location.reload();
+    },
+    bubbles: () => roomScene()?.bubbleCount() ?? 0,
+    plate: () => roomScene()?.plateFood() ?? null,
+    camera: () => roomScene()?.cameraState() ?? null,
+    screen: (wx, wy) => {
+      const cam = roomScene()?.cameraState();
+      if (!cam) return null;
+      return {
+        x: (wx - cam.scrollX - cam.width / 2) * cam.zoom + cam.width / 2,
+        y: (wy - cam.scrollY - cam.height / 2) * cam.zoom + cam.height / 2,
+      };
     },
   };
 

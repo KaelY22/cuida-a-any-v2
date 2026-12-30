@@ -1,9 +1,11 @@
+import type Phaser from 'phaser';
 import { FOODS, FOOD_KINDS, KIND_LABELS } from '../content/foods';
 import { ROOM_ORDER, ROOMS, type RoomId } from '../content/rooms';
 import { STATS, type StatId, type Stats } from '../content/stats';
 import { currentHour, dayPhase, getHourOverride, setTimeOverride } from '../core/daynight';
 import { on } from '../core/events';
 import { getState } from '../core/state';
+import { setupDev } from '../dev/console';
 import type { AnyExpression } from '../game/entities/Any';
 
 const FACE_OPTIONS: Array<{ value: AnyExpression | null; label: string }> = [
@@ -23,7 +25,7 @@ function make<K extends keyof HTMLElementTagNameMap>(tag: K, className: string, 
   return node;
 }
 
-export function mountDebugMenu(): void {
+export function mountDebugMenu(game: Phaser.Game): void {
   const app = document.getElementById('app');
   if (!app) return;
 
@@ -195,10 +197,17 @@ export function mountDebugMenu(): void {
   root.append(header, body);
   app.append(root);
 
+  let unlocked = false;
+  const unlock = (): void => {
+    if (unlocked) return;
+    unlocked = true;
+    setupDev(game);
+  };
   const hide = (): void => {
     root.hidden = true;
   };
   const show = (): void => {
+    unlock();
     root.hidden = false;
     const stats = getState().stats;
     for (const [id, entry] of statInputs) {
@@ -215,21 +224,33 @@ export function mountDebugMenu(): void {
   closeButton.addEventListener('click', hide);
 
   const paintStats = (stats: Stats): void => {
+    if (root.hidden) return;
     for (const [id, entry] of statInputs) {
       entry.value.textContent = String(Math.round(stats[id]));
       if (document.activeElement !== entry.slider) entry.slider.value = String(stats[id]);
     }
   };
   on('stats:changed', paintStats);
-  on('any:slept', paintSleep);
-  on('room:go', paintRoom);
+  on('any:slept', (asleep) => {
+    if (!root.hidden) paintSleep(asleep);
+  });
+  on('room:go', (id) => {
+    if (!root.hidden) paintRoom(id);
+  });
 
   window.addEventListener('keydown', (event) => {
-    if (event.key === '`' || event.key === 'F9') {
+    const combo = event.ctrlKey && event.altKey && event.shiftKey && (event.code === 'Backquote' || event.key === '`');
+    if (combo) {
+      event.preventDefault();
+      if (root.hidden) show();
+      else hide();
+      return;
+    }
+    if (import.meta.env.DEV && event.ctrlKey === false && event.altKey === false && event.shiftKey === false && (event.key === '`' || event.key === 'F9')) {
       event.preventDefault();
       toggle();
     }
   });
 
-  if (window.location.search.includes('debug') || window.location.hash === '#debug') show();
+  if (import.meta.env.DEV) unlock();
 }

@@ -1,5 +1,6 @@
 import { mixHex, withAlpha } from './color';
 import type { PhaseStyle } from './lighting';
+import { WORLD_H, WORLD_W } from './projection';
 import { projectX, projectY } from './projection';
 import { backWallRect, floorPolygon, windowRect } from './shell';
 import type { ShellSpec } from './shells';
@@ -247,7 +248,7 @@ export function drawVignette(ctx: CanvasRenderingContext2D, style: PhaseStyle): 
   g.addColorStop(0.62, `rgba(26,19,16,${style.vignette * 0.35})`);
   g.addColorStop(1, `rgba(26,19,16,${style.vignette})`);
   ctx.fillStyle = g;
-  ctx.fillRect(0, 0, 2560, 1440);
+  ctx.fillRect(0, 0, WORLD_W, WORLD_H);
   ctx.restore();
 }
 
@@ -286,6 +287,6 @@ export function drawGrain(ctx: CanvasRenderingContext2D, style: PhaseStyle): voi
   ctx.globalAlpha = style.grain;
   ctx.globalCompositeOperation = 'overlay';
   ctx.fillStyle = pattern;
-  ctx.fillRect(0, 0, 2560, 1440);
+  ctx.fillRect(0, 0, WORLD_W, WORLD_H);
   ctx.restore();
 }

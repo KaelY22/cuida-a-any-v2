@@ -3,11 +3,24 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="description" content="Cuida a Any: tu mascota virtual." />
+    <meta name="theme-color" content="#1c1220" />
+    <link rel="manifest" href="%BASE_URL%manifest.webmanifest" />
+    <link rel="icon" type="image/png" href="%BASE_URL%icons/icon-192.png" />
+    <link rel="apple-touch-icon" href="%BASE_URL%icons/apple-touch-icon.png" />
     <title>Cuida a Any</title>
   </head>
   <body>
     <div id="app">
       <div id="game"></div>
+      <div id="loader" class="loader" role="status" aria-live="polite">
+        <div class="loader__card">
+          <p class="loader__title">Cuida a Any</p>
+          <div class="loader__track">
+            <div class="loader__bar" id="loader-bar"></div>
+          </div>
+        </div>
+      </div>
     </div>
     <script type="module" src="/src/main.ts"></script>
   </body>

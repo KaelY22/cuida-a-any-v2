@@ -11,6 +11,7 @@ function anySheetOpen(): boolean {
 export function mountShortcuts(): void {
   window.addEventListener('keydown', (event) => {
     if (event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;
+    if (document.documentElement.classList.contains('is-transitioning')) return;
     const target = event.target as HTMLElement | null;
     if (target && ['INPUT', 'SELECT', 'TEXTAREA'].includes(target.tagName)) return;
     const key = event.key.toLowerCase();

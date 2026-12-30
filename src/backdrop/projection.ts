@@ -1,3 +1,5 @@
+import { WORLD } from '../content/theme';
+
 export interface Camera {
   focal: number;
   cx: number;
@@ -10,8 +12,8 @@ export interface Point2 {
   y: number;
 }
 
-export const WORLD_W = 2560;
-export const WORLD_H = 1440;
+export const WORLD_W = WORLD.width;
+export const WORLD_H = WORLD.height;
 
 export const BASE_CAMERA: Camera = { focal: 1060, cx: 1280, cy: 600, eyeY: 1.45 };
 
