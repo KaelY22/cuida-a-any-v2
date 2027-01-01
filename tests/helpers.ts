@@ -107,7 +107,7 @@ export function setupEnv(options: { save?: unknown } = {}): TestEnv {
 
 export function saveFile(overrides: Record<string, unknown> = {}): Record<string, unknown> {
   return {
-    v: 5,
+    v: 6,
     stats: { hambre: 50, sed: 50, felicidad: 50, sueno: 50, limpieza: 50, salud: 50 },
     roomId: 'sala',
     asleep: false,
@@ -116,6 +116,22 @@ export function saveFile(overrides: Record<string, unknown> = {}): Record<string
     background: null,
     settings: { muted: false, volume: 0.8 },
     onboarded: true,
+    coins: 0,
+    daily: { day: '2026-06-01', minigameCoins: 0, missions: {} },
+    streak: { count: 0, lastDay: null },
+    owned: [],
+    lifetime: {
+      feeds: 0,
+      pets: 0,
+      baths: 0,
+      sleeps: 0,
+      minigames: 0,
+      bestScore: 0,
+      purchases: 0,
+      coinsEarned: 0,
+      coinsSpent: 0,
+    },
+    achievements: {},
     ...overrides,
   };
 }

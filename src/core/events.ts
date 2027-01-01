@@ -1,3 +1,5 @@
+import type { AchievementDef } from '../content/achievements';
+import type { RewardPayload } from '../content/economy';
 import type { Food } from '../content/foods';
 import type { RoomId } from '../content/rooms';
 import type { Stats } from '../content/stats';
@@ -9,10 +11,16 @@ export interface EventMap {
   'any:ate': Food;
   'any:refused': undefined;
   'any:mouth': boolean;
+  'any:bathed': undefined;
   'room:go': RoomId;
   'any:slept': boolean;
   'background:changed': string | null;
   'settings:changed': GameSettings;
+  'coins:changed': number;
+  'daily:changed': undefined;
+  'shop:changed': undefined;
+  'achievement:unlocked': AchievementDef;
+  'reward:granted': RewardPayload;
 }
 
 type Handler<K extends keyof EventMap> = (payload: EventMap[K]) => void;

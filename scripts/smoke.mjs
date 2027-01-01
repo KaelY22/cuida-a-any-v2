@@ -299,7 +299,7 @@ const main = async () => {
     check('onboarding se cierra al terminar', await cdp.eval(`!document.querySelector('.onboarding')`));
     const saveRaw = await cdp.eval(`localStorage.getItem('any2_save')`);
     const save = saveRaw ? JSON.parse(saveRaw) : null;
-    check('save v5 con onboarded=true', !!save && save.v === 5 && save.onboarded === true, saveRaw?.slice(0, 80));
+    check('save v6 con onboarded=true', !!save && save.v === 6 && save.onboarded === true && save.coins === 0, saveRaw?.slice(0, 80));
 
     const isProd = (await cdp.eval(`typeof window.dev`)) === 'undefined';
     log(`modo ${isProd ? 'producción' : 'desarrollo'}`);

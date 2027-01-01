@@ -16,11 +16,11 @@ afterEach(() => {
 });
 
 describe('state', () => {
-  it('creates a fresh v5 save with defaults', async () => {
+  it('creates a fresh v6 save with defaults', async () => {
     setup();
     const s = await import('../src/core/state');
     const game = s.loadGame();
-    expect(game.v).toBe(5);
+    expect(game.v).toBe(6);
     expect(game.roomId).toBe('sala');
     expect(game.asleep).toBe(false);
     expect(game.background).toBeNull();
@@ -30,9 +30,21 @@ describe('state', () => {
     expect(game.fullUntil.limpieza).toBe(NOW + s.FULL_HOLD_MS);
     expect(game.fullUntil.salud).toBe(NOW + s.FULL_HOLD_MS);
     expect(game.fullUntil.hambre).toBeUndefined();
+    expect(game.coins).toBe(0);
+    expect(game.owned).toEqual([]);
+    expect(game.streak).toEqual({ count: 0, lastDay: null });
+    expect(game.achievements).toEqual({});
+    expect(game.lifetime.feeds).toBe(0);
+    expect(game.lifetime.coinsEarned).toBe(0);
+    expect(game.daily.day).toBe((await import('../src/core/day')).dayKey());
+    expect(game.daily.minigameCoins).toBe(0);
+    expect(Object.keys(game.daily.missions).length).toBe(3);
+    for (const entry of Object.values(game.daily.missions)) {
+      expect(entry).toEqual({ progress: 0, claimed: false });
+    }
   });
 
-  it('migrates an old save to v5 and maps vestidor to habitacion', async () => {
+  it('migrates an old v3 save to v6 and maps vestidor to habitacion', async () => {
     setup({
       v: 3,
       stats: { hambre: 10, sed: 20, felicidad: 30, sueno: 40, limpieza: 50, salud: 60 },
@@ -42,13 +54,100 @@ describe('state', () => {
     });
     const s = await import('../src/core/state');
     const game = s.loadGame();
-    expect(game.v).toBe(5);
+    expect(game.v).toBe(6);
     expect(game.roomId).toBe('habitacion');
     expect(game.background).toBeNull();
     expect(game.settings).toEqual({ muted: false, volume: 0.8 });
     expect(game.onboarded).toBe(false);
     expect(game.stats.hambre).toBe(10);
+    expect(game.coins).toBe(0);
+    expect(game.owned).toEqual([]);
+    expect(game.lifetime.purchases).toBe(0);
     expect(s.isSaveEnabled()).toBe(true);
+  });
+
+  it('migrates a v5 save keeping its data and adding economy defaults', async () => {
+    setup({
+      v: 5,
+      stats: { hambre: 70, sed: 60, felicidad: 50, sueno: 40, limpieza: 30, salud: 20 },
+      roomId: 'cocina',
+      asleep: true,
+      savedAt: NOW - 500,
+      fullUntil: {},
+      background: null,
+      settings: { muted: true, volume: 0.4 },
+      onboarded: true,
+    });
+    const s = await import('../src/core/state');
+    const game = s.loadGame();
+    expect(game.v).toBe(6);
+    expect(game.roomId).toBe('cocina');
+    expect(game.asleep).toBe(true);
+    expect(game.stats.hambre).toBe(70);
+    expect(game.settings).toEqual({ muted: true, volume: 0.4 });
+    expect(game.onboarded).toBe(true);
+    expect(game.coins).toBe(0);
+    expect(game.owned).toEqual([]);
+    expect(game.daily.day).toBe((await import('../src/core/day')).dayKey());
+    expect(game.lifetime).toEqual({
+      feeds: 0,
+      pets: 0,
+      baths: 0,
+      sleeps: 0,
+      minigames: 0,
+      bestScore: 0,
+      purchases: 0,
+      coinsEarned: 0,
+      coinsSpent: 0,
+    });
+  });
+
+  it('sanitizes economy fields and theme ownership', async () => {
+    setup(
+      saveFile({
+        coins: -5,
+        background: 'lavanda',
+        owned: ['tema-lavanda', 'tema-lavanda', 'no-existe', 7],
+        daily: {
+          day: '2026-06-01',
+          minigameCoins: 999,
+          missions: { 'carino-5': { progress: 99, claimed: true }, 'falsa-1': { progress: 1, claimed: true } },
+        },
+        streak: { count: -3, lastDay: 'ayer' },
+        lifetime: { feeds: 4.9, pets: -2, bestScore: 'x' },
+        achievements: { 'primer-bocado': NOW - 1000, desconocido: 5, 'manos-limpias': 'x' },
+      }),
+    );
+    const s = await import('../src/core/state');
+    const game = s.loadGame();
+    expect(game.coins).toBe(0);
+    expect(game.owned).toEqual(['tema-lavanda']);
+    expect(game.background).toBe('lavanda');
+    expect(game.daily.minigameCoins).toBe(30);
+    expect(game.daily.missions['carino-5']).toEqual({ progress: 5, claimed: true });
+    expect(game.daily.missions['falsa-1']).toBeUndefined();
+    expect(game.streak).toEqual({ count: 0, lastDay: null });
+    expect(game.lifetime.feeds).toBe(4);
+    expect(game.lifetime.pets).toBe(0);
+    expect(game.lifetime.bestScore).toBe(0);
+    expect(game.achievements).toEqual({ 'primer-bocado': NOW - 1000 });
+
+    vi.resetModules();
+    setupEnv({ save: saveFile({ background: 'lavanda', owned: [] }) });
+    const s2 = await import('../src/core/state');
+    expect(s2.loadGame().background).toBeNull();
+
+    vi.resetModules();
+    setupEnv({ save: saveFile({ background: 'misterio', owned: [] }) });
+    const s3 = await import('../src/core/state');
+    expect(s3.loadGame().background).toBeNull();
+
+    vi.resetModules();
+    setupEnv({ save: saveFile({ coins: 1234.9, background: 'luz-de-tarde' }) });
+    const s4 = await import('../src/core/state');
+    const fresh = s4.loadGame();
+    expect(fresh.coins).toBe(1234);
+    expect(fresh.background).toBe('luz-de-tarde');
   });
 
   it('rejects prototype-chain and unknown room ids', async () => {
@@ -87,7 +186,7 @@ describe('state', () => {
     const env = setup('{bad json');
     const s = await import('../src/core/state');
     const game = s.loadGame();
-    expect(game.v).toBe(5);
+    expect(game.v).toBe(6);
     expect(env.store.get(s.SAVE_CORRUPT_KEY)).toBe('{bad json');
     expect(env.store.has(s.SAVE_KEY)).toBe(false);
     expect(s.isSaveEnabled()).toBe(true);
@@ -117,7 +216,7 @@ describe('state', () => {
     expect(s.isSaveEnabled()).toBe(true);
     expect(env.store.has(s.SAVE_KEY)).toBe(false);
     s.flushSave();
-    expect(JSON.parse(env.store.get(s.SAVE_KEY) as string).v).toBe(5);
+    expect(JSON.parse(env.store.get(s.SAVE_KEY) as string).v).toBe(6);
   });
 
   it('exports and imports saves with validation', async () => {
@@ -140,6 +239,23 @@ describe('state', () => {
     expect(s.getState().stats.hambre).toBe(11);
     expect(s.getState().roomId).toBe('cocina');
     expect(s.getState().settings).toEqual({ muted: true, volume: 0.3 });
+  });
+
+  it('emits economy events on import', async () => {
+    setup();
+    const s = await import('../src/core/state');
+    const events = await import('../src/core/events');
+    s.loadGame();
+    const seen: Array<string | number | undefined> = [];
+    events.on('coins:changed', (coins) => seen.push(coins));
+    events.on('daily:changed', () => seen.push('daily'));
+    events.on('shop:changed', () => seen.push('shop'));
+    const payload = saveFile({ coins: 260, owned: ['tema-lavanda'], background: 'lavanda' });
+    expect(s.importSave(JSON.stringify(payload))).toEqual({ ok: true });
+    expect(seen).toEqual([260, 'daily', 'shop']);
+    expect(s.getState().coins).toBe(260);
+    expect(s.getState().owned).toEqual(['tema-lavanda']);
+    expect(s.getState().background).toBe('lavanda');
   });
 
   it('throttles saves to one trailing write window', async () => {

@@ -1,10 +1,21 @@
 import { INITIAL_STATS, STAT_IDS, type StatId, type Stats } from '../content/stats';
 import { ROOM_ORDER, type RoomId } from '../content/rooms';
+import { CATALOG_BY_ID } from '../content/catalog';
+import {
+  ACHIEVEMENT_BY_ID,
+  LIFETIME_KEYS,
+  freshLifetime,
+  type LifetimeStats,
+} from '../content/achievements';
+import { MAX_COINS, MINIGAME_DAILY_CAP } from '../content/economy';
+import { MISSION_BY_ID } from '../content/missions';
+import { DEFAULT_THEME_ID, isThemeId } from '../content/themes';
+import { dayKey, freshDaily, freshStreak, isDayKey, type DailyState, type StreakState } from './day';
 import { emit } from './events';
 
 export const SAVE_KEY = 'any2_save';
 export const SAVE_CORRUPT_KEY = 'any2_save_corrupt';
-export const SAVE_VERSION = 5;
+export const SAVE_VERSION = 6;
 export const AUTOSAVE_MS = 15000;
 export const SAVE_THROTTLE_MS = 1200;
 export const FULL_HOLD_MS = 5 * 60 * 1000;
@@ -25,6 +36,12 @@ export interface GameState {
   background: string | null;
   settings: GameSettings;
   onboarded: boolean;
+  coins: number;
+  daily: DailyState;
+  streak: StreakState;
+  owned: string[];
+  lifetime: LifetimeStats;
+  achievements: Record<string, number>;
 }
 
 export type ImportResult = { ok: true } | { ok: false; error: string };
@@ -50,6 +67,12 @@ function fresh(): GameState {
     background: null,
     settings: defaultSettings(),
     onboarded: false,
+    coins: 0,
+    daily: freshDaily(),
+    streak: freshStreak(),
+    owned: [],
+    lifetime: freshLifetime(),
+    achievements: {},
   };
   const until = Date.now() + FULL_HOLD_MS;
   for (const id of STAT_IDS) {
@@ -73,6 +96,17 @@ const MIGRATIONS: ReadonlyArray<{ to: number; run: (data: RawSave) => void }> = 
     run: (data) => {
       if (!isRecord(data.settings)) data.settings = defaultSettings();
       if (typeof data.onboarded !== 'boolean') data.onboarded = false;
+    },
+  },
+  {
+    to: 6,
+    run: (data) => {
+      if (typeof data.coins !== 'number') data.coins = 0;
+      data.daily = freshDaily();
+      data.streak = freshStreak();
+      data.owned = [];
+      data.lifetime = freshLifetime();
+      data.achievements = {};
     },
   },
 ];
@@ -106,6 +140,87 @@ function normalizeSettings(raw: unknown): GameSettings {
   return settings;
 }
 
+function normalizeCoins(raw: unknown): number {
+  if (typeof raw !== 'number' || !Number.isFinite(raw)) return 0;
+  return Math.min(MAX_COINS, Math.max(0, Math.floor(raw)));
+}
+
+function normalizeOwned(raw: unknown): string[] {
+  if (!Array.isArray(raw)) return [];
+  const owned: string[] = [];
+  for (const value of raw) {
+    if (typeof value !== 'string' || !CATALOG_BY_ID.has(value) || owned.includes(value)) continue;
+    owned.push(value);
+  }
+  return owned;
+}
+
+function ownsTheme(owned: string[], themeId: string): boolean {
+  return owned.some((id) => {
+    const item = CATALOG_BY_ID.get(id);
+    return item?.kind === 'theme' && item.ref === themeId;
+  });
+}
+
+function normalizeBackground(raw: unknown, owned: string[]): string | null {
+  if (!isThemeId(raw)) return null;
+  if (raw === DEFAULT_THEME_ID || ownsTheme(owned, raw)) return raw;
+  return null;
+}
+
+function normalizeDaily(raw: unknown, now: number): DailyState {
+  const today = dayKey(new Date(now));
+  if (!isRecord(raw)) return freshDaily(today);
+  const day = isDayKey(raw.day) ? raw.day : today;
+  const daily = freshDaily(day);
+  if (typeof raw.minigameCoins === 'number' && Number.isFinite(raw.minigameCoins)) {
+    daily.minigameCoins = Math.min(MINIGAME_DAILY_CAP, Math.max(0, Math.floor(raw.minigameCoins)));
+  }
+  if (isRecord(raw.missions)) {
+    for (const [id, value] of Object.entries(raw.missions)) {
+      const def = MISSION_BY_ID.get(id);
+      const entry = daily.missions[id];
+      if (!def || !entry || !isRecord(value)) continue;
+      const progress =
+        typeof value.progress === 'number' && Number.isFinite(value.progress) ? Math.floor(value.progress) : 0;
+      entry.progress = Math.min(def.target, Math.max(0, progress));
+      entry.claimed = value.claimed === true;
+    }
+  }
+  return daily;
+}
+
+function normalizeStreak(raw: unknown): StreakState {
+  const streak = freshStreak();
+  if (!isRecord(raw)) return streak;
+  if (typeof raw.count === 'number' && Number.isFinite(raw.count)) {
+    streak.count = Math.min(10_000, Math.max(0, Math.floor(raw.count)));
+  }
+  if (isDayKey(raw.lastDay)) streak.lastDay = raw.lastDay;
+  return streak;
+}
+
+function normalizeLifetime(raw: unknown): LifetimeStats {
+  const lifetime = freshLifetime();
+  if (!isRecord(raw)) return lifetime;
+  for (const key of LIFETIME_KEYS) {
+    const value = raw[key];
+    if (typeof value === 'number' && Number.isFinite(value)) lifetime[key] = Math.max(0, Math.floor(value));
+  }
+  return lifetime;
+}
+
+function normalizeAchievements(raw: unknown): Record<string, number> {
+  const unlocked: Record<string, number> = {};
+  if (!isRecord(raw)) return unlocked;
+  for (const [id, value] of Object.entries(raw)) {
+    if (!ACHIEVEMENT_BY_ID.has(id)) continue;
+    if (typeof value !== 'number' || !Number.isFinite(value)) continue;
+    unlocked[id] = Math.floor(value);
+  }
+  return unlocked;
+}
+
 function sanitize(data: RawSave): GameState {
   const now = Date.now();
   const base = fresh();
@@ -131,9 +246,15 @@ function sanitize(data: RawSave): GameState {
   }
   if (typeof data.asleep === 'boolean') base.asleep = data.asleep;
   if (typeof data.savedAt === 'number' && Number.isFinite(data.savedAt)) base.savedAt = data.savedAt;
-  if (typeof data.background === 'string') base.background = data.background;
   base.settings = normalizeSettings(data.settings);
   if (typeof data.onboarded === 'boolean') base.onboarded = data.onboarded;
+  base.coins = normalizeCoins(data.coins);
+  base.owned = normalizeOwned(data.owned);
+  base.background = normalizeBackground(data.background, base.owned);
+  base.daily = normalizeDaily(data.daily, now);
+  base.streak = normalizeStreak(data.streak);
+  base.lifetime = normalizeLifetime(data.lifetime);
+  base.achievements = normalizeAchievements(data.achievements);
   return base;
 }
 
@@ -350,6 +471,9 @@ export function importSave(text: string): ImportResult {
   emit('settings:changed', { ...state.settings });
   emit('background:changed', state.background);
   emit('room:go', state.roomId);
+  emit('coins:changed', state.coins);
+  emit('daily:changed', undefined);
+  emit('shop:changed', undefined);
   return { ok: true };
 }
 
