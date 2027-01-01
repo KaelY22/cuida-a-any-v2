@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { SHOWER_ASSET, SHOWER_HEAD, SOAP_ASSET } from '../../content/assets';
 import type { BathSpots } from '../../content/rooms';
+import { emit } from '../../core/events';
 import { addStat, getState, saveGame } from '../../core/state';
 import { playSfx } from '../audio';
 import type { Any } from '../entities/Any';
@@ -70,6 +71,7 @@ export class Bathroom {
   private rinseAccum = 0;
   private dropAccum = 0;
   private soapAccum = 0;
+  private bathed = false;
   private destroyed = false;
 
   constructor(
@@ -190,9 +192,11 @@ export class Bathroom {
       saveGame();
       if (getState().stats.limpieza >= 100) {
         this.dropRemainingBubbles();
+        this.finishBath();
         this.rinseAccum = 0;
         break;
       }
+      this.finishBath();
     }
   }
 
@@ -275,7 +279,14 @@ export class Bathroom {
       repeat: -1,
       ease: 'Sine.easeInOut',
     });
+    if (this.bubbles.length === 0) this.bathed = false;
     this.bubbles.push({ sprite, float });
+  }
+
+  private finishBath(): void {
+    if (this.bathed || this.bubbles.length > 0) return;
+    this.bathed = true;
+    emit('any:bathed', undefined);
   }
 
   private dropBubble(): void {
