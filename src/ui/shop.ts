@@ -58,7 +58,6 @@ function itemRow(
   button.textContent = actionLabel;
   if (options.equipped) button.disabled = true;
   if (options.action) button.addEventListener('click', options.action);
-  else button.disabled = true;
   row.append(swatch(themeId), info, button);
   return row;
 }

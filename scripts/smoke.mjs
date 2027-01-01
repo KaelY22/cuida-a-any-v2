@@ -276,6 +276,19 @@ async function waitRoom(cdp, room, floorY, viewport) {
   await cdp.frames(25);
 }
 
+async function openHudItem(cdp, label) {
+  await cdp.eval(`document.querySelector('.hud__fab').click()`);
+  await sleep(260);
+  const clicked = await cdp.eval(`(() => {
+    const button = [...document.querySelectorAll('.hud__item')].find((b) => b.textContent.trim() === ${JSON.stringify(label)});
+    if (!button) return false;
+    button.click();
+    return true;
+  })()`);
+  await sleep(450);
+  return clicked;
+}
+
 const main = async () => {
   fs.mkdirSync(OUT, { recursive: true });
   const cdp = await launch();
@@ -451,10 +464,308 @@ const main = async () => {
     check('la regadera sobre Any baja burbujas y sube limpieza', duringShower.bubbles < duringSoap && duringShower.limpieza > 40, JSON.stringify(duringShower));
     await cdp.shot('06-bano-regadera.png');
 
+    log('economía');
+    const hudVisible = await cdp.eval(`(() => {
+      const fab = document.querySelector('.hud__fab');
+      if (!fab) return null;
+      const rect = fab.getBoundingClientRect();
+      return { text: fab.textContent.trim(), left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom };
+    })()`);
+    check(
+      'HUD de monedas abajo a la izquierda',
+      !!hudVisible && hudVisible.left >= 0 && hudVisible.right < 300 && hudVisible.bottom <= 625 && hudVisible.top > 480,
+      JSON.stringify(hudVisible),
+    );
+    await cdp.eval(`document.querySelector('.hud__fab').click()`);
+    await sleep(320);
+    const hudMenu = await cdp.eval(`(() => {
+      const root = document.querySelector('.hud');
+      const items = [...root.querySelectorAll('.hud__item')].map((b) => b.textContent.trim());
+      const rect = root.querySelector('.hud__menu').getBoundingClientRect();
+      return { open: root.classList.contains('is-open'), items, rect: { left: rect.left, top: rect.top, right: rect.right, bottom: rect.bottom } };
+    })()`);
+    check(
+      'el HUD se expande con Tienda, Jugar y Misiones',
+      hudMenu.open && hudMenu.items.join('|') === 'Tienda|Jugar|Misiones' && hudMenu.rect.left >= 0 && hudMenu.rect.top >= 0,
+      JSON.stringify(hudMenu),
+    );
+    await cdp.shot('econ-hud-menu.png');
+    await cdp.eval(`document.querySelector('.hud__fab').click()`);
+    await sleep(280);
+
+    await openHudItem(cdp, 'Jugar');
+    const atrapaIntro = await cdp.eval(`(() => {
+      const root = document.querySelector('.atrapa');
+      const frame = root?.querySelector('.atrapa__frame');
+      if (!frame) return null;
+      const rect = frame.getBoundingClientRect();
+      return { open: root.classList.contains('is-open') && !root.hidden, state: frame.dataset.state, title: root.querySelector('.atrapa__title')?.textContent ?? '', rect: { left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom } };
+    })()`);
+    check(
+      'Jugar abre Atrapa en su pantalla de inicio',
+      !!atrapaIntro && atrapaIntro.open && atrapaIntro.state === 'intro' && atrapaIntro.title === 'Atrapa',
+      JSON.stringify(atrapaIntro),
+    );
+    check(
+      'el marco de Atrapa cabe en 1366×625',
+      !!atrapaIntro && atrapaIntro.rect.left >= 0 && atrapaIntro.rect.right <= 1366 && atrapaIntro.rect.top >= 0 && atrapaIntro.rect.bottom <= 625,
+      JSON.stringify(atrapaIntro?.rect),
+    );
+    await cdp.shot('econ-atrapa-intro.png');
+
+    await cdp.eval(`document.querySelector('.atrapa__btn.is-primary').click()`);
+    await sleep(700);
+    const playing = await cdp.eval(`(() => {
+      const st = window.dev.atrapa.state();
+      const card = document.querySelector('.atrapa__card');
+      const hud = document.querySelector('.atrapa__hud');
+      const canvas = document.querySelector('.atrapa__canvas').getBoundingClientRect();
+      return { state: st?.state, timeLeft: st?.timeLeftMs, cardHidden: card.hidden, hudHidden: hud.hidden, canvas: { w: canvas.width, h: canvas.height } };
+    })()`);
+    check(
+      'Jugar inicia la ronda de 30 s',
+      playing.state === 'playing' && playing.timeLeft < 30000 && playing.timeLeft > 28000 && playing.cardHidden && !playing.hudHidden && playing.canvas.w > 100 && playing.canvas.h > 100,
+      JSON.stringify(playing),
+    );
+    const canvasRect = await cdp.eval(`(() => { const r = document.querySelector('.atrapa__canvas').getBoundingClientRect(); return { left: r.left, top: r.top, width: r.width, height: r.height }; })()`);
+    await cdp.eval(`window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }))`);
+    let afterKey = 0.5;
+    for (let attempt = 0; attempt < 12; attempt += 1) {
+      await sleep(150);
+      afterKey = await cdp.eval(`window.dev.atrapa.state().catcherX`);
+      if (afterKey > 0.52) break;
+    }
+    await cdp.eval(`window.dispatchEvent(new KeyboardEvent('keyup', { key: 'ArrowRight', bubbles: true }))`);
+    check('el teclado mueve la canasta', afterKey > 0.52, `catcherX=${afterKey}`);
+    await cdp.move(Math.round(canvasRect.left + canvasRect.width * 0.22), Math.round(canvasRect.top + canvasRect.height * 0.5));
+    await sleep(220);
+    const afterPointer = await cdp.eval(`window.dev.atrapa.state().catcherX`);
+    check('el puntero mueve la canasta', Math.abs(afterPointer - 0.22) < 0.07, `catcherX=${afterPointer}`);
+
+    await keyDispatch(cdp, 'Escape');
+    await sleep(380);
+    const paused = await cdp.eval(`(() => ({ state: window.dev.atrapa.state().state, title: document.querySelector('.atrapa__title')?.textContent ?? '', cardHidden: document.querySelector('.atrapa__card').hidden, timeLeft: window.dev.atrapa.state().timeLeftMs }))()`);
+    check('Escape pausa la ronda', paused.state === 'paused' && paused.title === 'Pausa' && !paused.cardHidden, JSON.stringify(paused));
+    await sleep(350);
+    check('el tiempo no corre en pausa', (await cdp.eval(`window.dev.atrapa.state().timeLeftMs`)) === paused.timeLeft);
+    await keyDispatch(cdp, 'Escape');
+    await sleep(380);
+    check('Escape reanuda la ronda', await cdp.eval(`window.dev.atrapa.state().state === 'playing'`));
+
+    const coinsBeforeRound = await cdp.eval(`window.dev.coins()`);
+    await cdp.eval(`window.dev.atrapa.finish(20)`);
+    await sleep(500);
+    const firstOver = await cdp.eval(`(() => {
+      const st = window.dev.atrapa.state();
+      const rows = [...document.querySelectorAll('.atrapa__result-row')].map((r) => r.textContent.replace(/\\s+/g, ' ').trim());
+      return { state: st.state, coins: st.coins, rows, balance: document.querySelector('.hud__balance').textContent, title: document.querySelector('.atrapa__title')?.textContent ?? '', total: window.dev.coins() };
+    })()`);
+    check(
+      'fin de ronda paga puntos ÷ 4 y actualiza el HUD',
+      firstOver.state === 'over' && firstOver.coins === 5 && firstOver.total === coinsBeforeRound + 5 && firstOver.balance === String(firstOver.total) && firstOver.title === '¡Se acabó!' && firstOver.rows.some((r) => r.includes('Puntos') && r.includes('20')) && firstOver.rows.some((r) => r.includes('Monedas') && r.includes('+5')),
+      JSON.stringify({ ...firstOver, coinsBeforeRound }),
+    );
+    await cdp.shot('econ-atrapa-over.png');
+    await sleep(600);
+    check('las monedas quedan en el save', (await cdp.eval(`JSON.parse(localStorage.getItem('any2_save')).coins`)) === firstOver.total);
+    await cdp.eval(`[...document.querySelectorAll('.atrapa__btn')].find((b) => b.textContent === 'Listo').click()`);
+    await sleep(500);
+    check('Listo cierra Atrapa', await cdp.eval(`!window.dev.atrapa.isOpen() && !document.querySelector('.atrapa').classList.contains('is-open')`));
+
+    log('tienda');
+    await openHudItem(cdp, 'Tienda');
+    const shopInfo = await cdp.eval(`(() => {
+      const sheet = [...document.querySelectorAll('.sheet')].find((x) => x.hidden === false);
+      if (!sheet) return null;
+      const tabs = [...sheet.querySelectorAll('.shop-tab')].map((t) => t.textContent.trim());
+      const items = [...sheet.querySelectorAll('.shop-item')].map((i) => ({ name: i.querySelector('.shop-item__name').textContent, btn: i.querySelector('.shop-item__btn').textContent, price: i.querySelector('.shop-item__price')?.textContent.trim() ?? '' }));
+      return { title: sheet.querySelector('.sheet__title')?.textContent, tabs, items, wallet: sheet.querySelector('.shop__wallet')?.textContent.trim() ?? '' };
+    })()`);
+    check(
+      'Tienda lista 6 categorías con los temas',
+      !!shopInfo && shopInfo.title === 'Tienda' && shopInfo.tabs.length === 6 && shopInfo.items.length === 2 && shopInfo.items[1].name === 'Rincón lavanda' && shopInfo.items[1].btn.startsWith('Comprar'),
+      JSON.stringify(shopInfo),
+    );
+    await cdp.shot('econ-tienda.png');
+
+    const shortBuy = await cdp.eval(`(() => {
+      const sheet = [...document.querySelectorAll('.sheet')].find((x) => x.hidden === false);
+      const row = [...sheet.querySelectorAll('.shop-item')].find((i) => i.querySelector('.shop-item__name').textContent === 'Rincón lavanda');
+      const before = window.dev.coins();
+      row.querySelector('.shop-item__btn').click();
+      return { before, owned: JSON.parse(localStorage.getItem('any2_save')).owned };
+    })()`);
+    await sleep(320);
+    const shortToast = await cdp.eval(`document.querySelector('.toast')?.textContent ?? ''`);
+    check('sin monedas suficientes no se puede comprar', shortBuy.before < 120 && shortBuy.owned.length === 0 && shortToast.includes('Te faltan'), `${JSON.stringify(shortBuy)} toast=${shortToast}`);
+
+    await cdp.eval(`window.dev.grant(200)`);
+    await sleep(400);
+    const buyResult = await cdp.eval(`(() => {
+      const sheet = [...document.querySelectorAll('.sheet')].find((x) => x.hidden === false);
+      const row = [...sheet.querySelectorAll('.shop-item')].find((i) => i.querySelector('.shop-item__name').textContent === 'Rincón lavanda');
+      const before = window.dev.coins();
+      row.querySelector('.shop-item__btn').click();
+      return { before, after: window.dev.coins() };
+    })()`);
+    await sleep(1400);
+    const afterBuy = await cdp.eval(`(() => {
+      const sheet = [...document.querySelectorAll('.sheet')].find((x) => x.hidden === false);
+      const row = [...sheet.querySelectorAll('.shop-item')].find((i) => i.querySelector('.shop-item__name').textContent === 'Rincón lavanda');
+      return { owned: JSON.parse(localStorage.getItem('any2_save')).owned, btn: row.querySelector('.shop-item__btn').textContent, achievements: window.dev.achievements().unlocked };
+    })()`);
+    check(
+      'comprar el tema cobra 120 (Compradora devuelve 10) y lo registra',
+      buyResult.before - buyResult.after === 110 && afterBuy.owned.includes('tema-lavanda') && afterBuy.btn === 'Equipar' && afterBuy.achievements.includes('compradora'),
+      `${JSON.stringify(buyResult)} ${JSON.stringify(afterBuy)}`,
+    );
+
+    await cdp.eval(`(() => {
+      const sheet = [...document.querySelectorAll('.sheet')].find((x) => x.hidden === false);
+      const row = [...sheet.querySelectorAll('.shop-item')].find((i) => i.querySelector('.shop-item__name').textContent === 'Rincón lavanda');
+      row.querySelector('.shop-item__btn').click();
+    })()`);
+    await sleep(550);
+    const equipped = await cdp.eval(`(() => {
+      const sheet = [...document.querySelectorAll('.sheet')].find((x) => x.hidden === false);
+      const row = [...sheet.querySelectorAll('.shop-item')].find((i) => i.querySelector('.shop-item__name').textContent === 'Rincón lavanda');
+      const base = [...sheet.querySelectorAll('.shop-item')].find((i) => i.querySelector('.shop-item__name').textContent === 'Luz de tarde');
+      return { theme: window.dev.theme(), btn: row.querySelector('.shop-item__btn').textContent, disabled: row.querySelector('.shop-item__btn').disabled, baseBtn: base.querySelector('.shop-item__btn').textContent, background: JSON.parse(localStorage.getItem('any2_save')).background };
+    })()`);
+    check(
+      'equipar lavanda lo aplica, lo guarda y habilita el tema base',
+      equipped.theme === 'lavanda' && equipped.btn === 'Equipado' && equipped.disabled && equipped.baseBtn === 'Equipar' && equipped.background === 'lavanda',
+      JSON.stringify(equipped),
+    );
+    await keyDispatch(cdp, 'Escape');
+    await sleep(800);
+    await cdp.frames(12);
+    await cdp.shot('econ-lavanda-sala.png');
+
+    log('tope diario de Atrapa');
+    await cdp.eval(`window.dev.atrapa.open()`);
+    await sleep(350);
+    await cdp.eval(`window.dev.atrapa.start()`);
+    await sleep(450);
+    await cdp.eval(`window.dev.atrapa.finish(140)`);
+    await sleep(500);
+    const cappedOver = await cdp.eval(`(() => {
+      const st = window.dev.atrapa.state();
+      const note = document.querySelector('.atrapa__note');
+      return { state: st.state, coins: st.coins, daily: window.dev.daily().minigameCoins, note: note?.textContent ?? '', achievements: window.dev.achievements().unlocked };
+    })()`);
+    check(
+      'Atrapa respeta el tope de 30 monedas al día',
+      cappedOver.state === 'over' && cappedOver.coins === 25 && cappedOver.daily === 30 && cappedOver.note.includes('tope'),
+      JSON.stringify(cappedOver),
+    );
+    check('Puntería se desbloquea con 140 puntos', cappedOver.achievements.includes('punteria'));
+    await cdp.shot('econ-atrapa-capped.png');
+    await cdp.eval(`window.dev.atrapa.start()`);
+    await sleep(450);
+    await cdp.eval(`window.dev.atrapa.finish(40)`);
+    await sleep(480);
+    const emptyOver = await cdp.eval(`({ ...window.dev.atrapa.state(), daily: window.dev.daily().minigameCoins })`);
+    check('con el tope lleno ya no paga más monedas', emptyOver.state === 'over' && emptyOver.coins === 0 && emptyOver.daily === 30, JSON.stringify(emptyOver));
+    await cdp.eval(`window.dev.atrapa.close()`);
+    await sleep(380);
+
+    log('misiones y logros');
+    await openHudItem(cdp, 'Misiones');
+    const missionsView = await cdp.eval(`(() => {
+      const sheet = [...document.querySelectorAll('.sheet')].find((x) => x.hidden === false);
+      if (!sheet) return null;
+      return {
+        title: sheet.querySelector('.sheet__title')?.textContent,
+        missions: [...sheet.querySelectorAll('.mission')].map((m) => ({ title: m.querySelector('.mission__title').textContent, count: m.querySelector('.mission__count').textContent, btn: m.querySelector('.mission__claim').textContent })),
+        achievements: [...sheet.querySelectorAll('.achievement')].map((a) => ({ name: a.querySelector('.achievement__name').textContent, unlocked: a.classList.contains('is-unlocked') })),
+        streak: sheet.querySelector('.streak__title')?.textContent ?? '',
+      };
+    })()`);
+    check(
+      'Misiones muestra racha, 3 misiones y 8 logros',
+      !!missionsView && missionsView.title === 'Misiones y logros' && missionsView.missions.length === 3 && missionsView.achievements.length === 8 && missionsView.streak.includes('Racha de'),
+      JSON.stringify(missionsView),
+    );
+    check(
+      'Puntería y Compradora aparecen desbloqueados',
+      missionsView.achievements.filter((a) => ['Puntería', 'Compradora'].includes(a.name)).every((a) => a.unlocked),
+      JSON.stringify(missionsView.achievements),
+    );
+
+    const missionPlan = await cdp.eval(`(() => {
+      const daily = window.dev.daily();
+      const mission = daily.missions.filter((m) => !m.claimed && m.action !== 'bath').sort((a, b) => a.target - b.target)[0];
+      if (!mission) return { ok: false };
+      const progress = () => {
+        const fresh = window.dev.daily();
+        return fresh.missions.find((m) => m.id === mission.id)?.progress ?? 0;
+      };
+      if (mission.action === 'feed') {
+        const foods = window.dev.foods();
+        let guard = 0;
+        while (progress() < mission.target && guard < 200) {
+          window.dev.set('hambre', 20);
+          window.dev.set('sed', 20);
+          window.dev.set('salud', 50);
+          window.dev.eat(foods[guard % foods.length]);
+          guard += 1;
+        }
+      } else if (mission.action === 'pet') {
+        window.dev.pet(mission.target);
+      } else {
+        let guard = 0;
+        while (progress() < mission.target && guard < 20) {
+          window.dev.sleep(false);
+          window.dev.sleep(true);
+          guard += 1;
+        }
+      }
+      return { ok: true, id: mission.id, action: mission.action, progress: progress(), target: mission.target };
+    })()`);
+    await sleep(500);
+    const ready = await cdp.eval(`(() => {
+      const sheet = [...document.querySelectorAll('.sheet')].find((x) => x.hidden === false);
+      const button = sheet?.querySelector('.mission.is-ready .mission__claim');
+      if (!button) return null;
+      const row = button.closest('.mission');
+      const before = window.dev.coins();
+      button.click();
+      return { id: row.dataset.missionId ?? '', before };
+    })()`);
+    await sleep(550);
+    const claimed = await cdp.eval(`(() => {
+      const sheet = [...document.querySelectorAll('.sheet')].find((x) => x.hidden === false);
+      const rows = [...sheet.querySelectorAll('.mission')].map((m) => ({ id: m.dataset.missionId, claimed: m.classList.contains('is-claimed'), btn: m.querySelector('.mission__claim').textContent }));
+      return { rows, coins: window.dev.coins(), toasts: [...document.querySelectorAll('.toast')].map((t) => t.textContent) };
+    })()`);
+    check(
+      'completar la misión la deja lista para reclamar',
+      missionPlan.ok && missionPlan.progress >= missionPlan.target,
+      JSON.stringify(missionPlan),
+    );
+    check(
+      'reclamar una misión paga, la marca reclamada y muestra toast',
+      !!ready && claimed.rows.some((r) => r.claimed && r.btn === 'Reclamada') && claimed.coins > ready.before && claimed.toasts.some((t) => t.includes('+')),
+      `${JSON.stringify(ready)} → ${JSON.stringify(claimed)}`,
+    );
+    await sleep(1400);
+    check(
+      'la misión reclamada persiste en el save',
+      await cdp.eval(`(() => { const save = JSON.parse(localStorage.getItem('any2_save')); return !!save.daily.missions[${JSON.stringify(ready?.id ?? '')}]?.claimed; })()`),
+    );
+    await cdp.shot('econ-misiones.png');
+    await keyDispatch(cdp, 'Escape');
+    await sleep(350);
+
     log('ajustes');
     await cdp.eval(`document.querySelector('.settings-fab').click()`);
     await sleep(400);
     check('ajustes abre', await cdp.eval(`[...document.querySelectorAll('.sheet')].some((x) => x.hidden === false && x.querySelector('.sheet__title')?.textContent === 'Configuración')`));
+    check(
+      'ajustes ya no muestra la sección Background',
+      await cdp.eval(`(() => { const s = [...document.querySelectorAll('.sheet')].find((x) => x.hidden === false); return s.querySelectorAll('.settings-item').length === 0 && s.querySelectorAll('.backgrounds').length === 0 && [...s.querySelectorAll('.settings-section__title')].map((h) => h.textContent).join('|') === 'Sonido|Datos'; })()`),
+    );
     await cdp.eval(`(() => {
       const s = [...document.querySelectorAll('.sheet')].find((x) => x.hidden === false);
       s.querySelector('.settings-toggle__input').click();
@@ -547,6 +858,68 @@ const main = async () => {
     await cdp.frames(20);
     await cdp.shot('09-movil-390x844.png');
 
+    log('economía en móvil 390×844');
+    const mobileHud = await cdp.eval(`(() => {
+      const fab = document.querySelector('.hud__fab');
+      const rect = fab?.getBoundingClientRect();
+      return rect ? { left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom, width: rect.width } : null;
+    })()`);
+    check('HUD de monedas cabe en 390×844', !!mobileHud && mobileHud.left >= 0 && mobileHud.right <= 390 && mobileHud.bottom <= 844 && mobileHud.top > 600 && mobileHud.width < 200, JSON.stringify(mobileHud));
+    await cdp.eval(`document.querySelector('.hud__fab').click()`);
+    await sleep(320);
+    const mobileMenu = await cdp.eval(`(() => {
+      const root = document.querySelector('.hud');
+      const rect = root.querySelector('.hud__menu').getBoundingClientRect();
+      return { open: root.classList.contains('is-open'), left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom };
+    })()`);
+    check('el menú del HUD cabe en 390×844', mobileMenu.open && mobileMenu.left >= 0 && mobileMenu.right <= 390 && mobileMenu.top >= 0 && mobileMenu.bottom <= 844, JSON.stringify(mobileMenu));
+    await cdp.eval(`[...document.querySelectorAll('.hud__item')].find((b) => b.textContent.trim() === 'Jugar').click()`);
+    await sleep(450);
+    const mobileAtrapa = await cdp.eval(`(() => {
+      const root = document.querySelector('.atrapa');
+      const frame = root.querySelector('.atrapa__frame');
+      const rect = frame.getBoundingClientRect();
+      return { open: root.classList.contains('is-open'), state: frame.dataset.state, rect: { left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom }, overflow: document.documentElement.scrollWidth > window.innerWidth + 1 };
+    })()`);
+    check(
+      'Atrapa cabe en 390×844',
+      mobileAtrapa.open && mobileAtrapa.state === 'intro' && mobileAtrapa.rect.left >= 0 && mobileAtrapa.rect.right <= 390 && mobileAtrapa.rect.top >= 0 && mobileAtrapa.rect.bottom <= 844 && !mobileAtrapa.overflow,
+      JSON.stringify(mobileAtrapa),
+    );
+    await cdp.shot('econ-movil-atrapa-intro.png');
+    const mobileCoinsBefore = await cdp.eval(`window.dev.coins()`);
+    await cdp.eval(`document.querySelector('.atrapa__btn.is-primary').click()`);
+    await sleep(750);
+    await cdp.eval(`document.querySelector('.atrapa__pause').click()`);
+    await sleep(380);
+    check('el botón de pausa pausa la ronda en móvil', await cdp.eval(`window.dev.atrapa.state().state === 'paused'`));
+    await cdp.shot('econ-movil-atrapa-pause.png');
+    await cdp.eval(`[...document.querySelectorAll('.atrapa__btn')].find((b) => b.textContent === 'Salir').click()`);
+    await sleep(500);
+    const mobileAfterLeave = await cdp.eval(`({ open: window.dev.atrapa.isOpen(), coins: window.dev.coins() })`);
+    check('salir en pausa descarta la ronda sin monedas', !mobileAfterLeave.open && mobileAfterLeave.coins === mobileCoinsBefore, JSON.stringify(mobileAfterLeave));
+    await openHudItem(cdp, 'Tienda');
+    const mobileShop = await cdp.eval(`(() => {
+      const sheet = [...document.querySelectorAll('.sheet')].find((x) => x.hidden === false);
+      if (!sheet) return null;
+      const panel = sheet.querySelector('.sheet__panel').getBoundingClientRect();
+      const tabs = sheet.querySelector('.shop__tabs');
+      const item = sheet.querySelector('.shop-item')?.getBoundingClientRect();
+      return { panel: { left: panel.left, right: panel.right }, tabs: { left: tabs.getBoundingClientRect().left, right: tabs.getBoundingClientRect().right, scroll: tabs.scrollWidth > tabs.clientWidth }, item: item ? { left: item.left, right: item.right } : null, overflow: document.documentElement.scrollWidth > window.innerWidth + 1 };
+    })()`);
+    check(
+      'Tienda usable en 390×844',
+      !!mobileShop && mobileShop.panel.left >= 0 && mobileShop.panel.right <= 390 && !!mobileShop.item && mobileShop.item.left >= 0 && mobileShop.item.right <= 390 && !mobileShop.overflow,
+      JSON.stringify(mobileShop),
+    );
+    await cdp.shot('econ-movil-tienda.png');
+    await keyDispatch(cdp, 'Escape');
+    await sleep(350);
+    await openHudItem(cdp, 'Misiones');
+    await cdp.shot('econ-movil-misiones.png');
+    await keyDispatch(cdp, 'Escape');
+    await sleep(350);
+
     log('320×640');
     await cdp.setViewport(320, 640, true);
     await cdp.waitFor(`window.dev.camera()?.width === 320`, 15000);
@@ -561,6 +934,41 @@ const main = async () => {
     check('sin desbordamiento horizontal en 320×640', !smallFit.overflow, JSON.stringify(smallFit));
     check('stats y engrane no se encimen en 320 px', !smallFit.overlap, JSON.stringify(smallFit));
     await cdp.shot('10-movil-320x640.png');
+
+    log('economía en 320×640');
+    const smallHud = await cdp.eval(`(() => {
+      const fab = document.querySelector('.hud__fab');
+      const rect = fab?.getBoundingClientRect();
+      return rect ? { left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom } : null;
+    })()`);
+    check('HUD de monedas cabe en 320×640', !!smallHud && smallHud.left >= 0 && smallHud.right <= 320 && smallHud.bottom <= 640 && smallHud.top > 480, JSON.stringify(smallHud));
+    await cdp.eval(`document.querySelector('.hud__fab').click()`);
+    await sleep(320);
+    const smallMenu = await cdp.eval(`(() => {
+      const root = document.querySelector('.hud');
+      const rect = root.querySelector('.hud__menu').getBoundingClientRect();
+      return { open: root.classList.contains('is-open'), left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom };
+    })()`);
+    check('el menú del HUD cabe en 320×640', smallMenu.open && smallMenu.left >= 0 && smallMenu.right <= 320 && smallMenu.top >= 0 && smallMenu.bottom <= 640, JSON.stringify(smallMenu));
+    await cdp.eval(`[...document.querySelectorAll('.hud__item')].find((b) => b.textContent.trim() === 'Jugar').click()`);
+    await sleep(450);
+    const smallAtrapa = await cdp.eval(`(() => {
+      const frame = document.querySelector('.atrapa__frame');
+      const rect = frame?.getBoundingClientRect();
+      if (!rect) return null;
+      return { state: frame.dataset.state, left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom, overflow: document.documentElement.scrollWidth > window.innerWidth + 1 };
+    })()`);
+    check(
+      'Atrapa cabe en 320×640',
+      !!smallAtrapa && smallAtrapa.state === 'intro' && smallAtrapa.left >= 0 && smallAtrapa.right <= 320 && smallAtrapa.top >= 0 && smallAtrapa.bottom <= 640 && !smallAtrapa.overflow,
+      JSON.stringify(smallAtrapa),
+    );
+    await cdp.shot('econ-320-atrapa.png');
+    await cdp.eval(`document.querySelector('.atrapa__btn.is-primary').click()`);
+    await sleep(650);
+    await cdp.shot('econ-320-atrapa-play.png');
+    await cdp.eval(`window.dev.atrapa.close()`);
+    await sleep(400);
 
     check('sin errores de consola', cdp.errors.length === 0, cdp.errors.slice(0, 3).join(' | '));
   } finally {

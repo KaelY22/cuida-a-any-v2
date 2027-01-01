@@ -114,6 +114,7 @@ function build(): void {
 
   wrap = el('div', 'atrapa__frame');
   canvas = el('canvas', 'atrapa__canvas');
+  ctx2d = canvas.getContext('2d');
   wrap.append(canvas);
 
   hud = el('div', 'atrapa__hud');

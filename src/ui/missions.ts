@@ -33,6 +33,7 @@ function section(title: string): { section: HTMLElement; content: HTMLElement } 
 function missionRow(mission: MissionView): HTMLElement {
   const row = document.createElement('article');
   row.className = `mission${mission.claimed ? ' is-claimed' : mission.progress >= mission.target ? ' is-ready' : ''}`;
+  row.dataset.missionId = mission.id;
   const head = document.createElement('div');
   head.className = 'mission__head';
   const title = document.createElement('h4');
