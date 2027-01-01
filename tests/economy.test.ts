@@ -235,6 +235,52 @@ describe('atrapa settlement', () => {
   });
 });
 
+describe('shop', () => {
+  it('buys catalog items with validation and unlocks compradora', async () => {
+    const { state, coins, events } = await boot();
+    const shop = await import('../src/core/shop');
+    let shopChanged = 0;
+    events.on('shop:changed', () => {
+      shopChanged += 1;
+    });
+    expect(shop.buyItem('no-existe')).toEqual({ ok: false, reason: 'unknown' });
+    expect(shop.buyItem('tema-lavanda')).toEqual({ ok: false, reason: 'insufficient' });
+    coins.addCoins(200, 'dev');
+    const bought = shop.buyItem('tema-lavanda');
+    expect(bought.ok).toBe(true);
+    expect(state.getState().coins).toBe(90);
+    expect(state.getState().owned).toEqual(['tema-lavanda']);
+    expect(state.getState().lifetime.purchases).toBe(1);
+    expect(state.getState().lifetime.coinsSpent).toBe(120);
+    expect(shop.buyItem('tema-lavanda')).toEqual({ ok: false, reason: 'owned' });
+    expect(shopChanged).toBe(1);
+    expect(Object.hasOwn(state.getState().achievements, 'compradora')).toBe(true);
+    expect(shop.isOwned('tema-lavanda')).toBe(true);
+    expect(shop.isOwned('otro')).toBe(false);
+  });
+
+  it('equips themes only when owned and defaults to luz de tarde', async () => {
+    const { state, coins, events } = await boot();
+    const shop = await import('../src/core/shop');
+    expect(shop.equippedTheme()).toBe('luz-de-tarde');
+    expect(shop.equipTheme('lavanda')).toBe(false);
+    expect(shop.equipTheme('misterio')).toBe(false);
+    expect(shop.equipTheme(null)).toBe(true);
+    coins.addCoins(120, 'dev');
+    shop.buyItem('tema-lavanda');
+    const backgrounds: Array<string | null> = [];
+    events.on('background:changed', (id) => backgrounds.push(id));
+    expect(shop.equipTheme('lavanda')).toBe(true);
+    expect(shop.equippedTheme()).toBe('lavanda');
+    expect(state.getState().background).toBe('lavanda');
+    expect(backgrounds).toEqual(['lavanda']);
+    expect(shop.equipTheme('luz-de-tarde')).toBe(true);
+    expect(state.getState().background).toBeNull();
+    expect(shop.equippedTheme()).toBe('luz-de-tarde');
+    expect(backgrounds).toEqual(['lavanda', null]);
+  });
+});
+
 describe('care wiring', () => {
   it('routes game events to care actions', async () => {
     const { state, economy, events } = await boot();
