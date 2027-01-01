@@ -15,18 +15,28 @@ function ensureSize(canvas: HTMLCanvasElement): CanvasRenderingContext2D | null 
   return ctx;
 }
 
-export function drawBackdrop(canvas: HTMLCanvasElement, roomId: RoomId, phase: BackdropPhase): void {
+export function drawBackdrop(
+  canvas: HTMLCanvasElement,
+  roomId: RoomId,
+  phase: BackdropPhase,
+  themeId?: string | null,
+): void {
   const spec = ROOM_SHELLS[roomId];
   const ctx = ensureSize(canvas);
   if (!spec || !ctx) return;
-  renderBackdrop(ctx, spec, phase);
+  renderBackdrop(ctx, spec, phase, themeId);
 }
 
-export function drawForeground(canvas: HTMLCanvasElement, roomId: RoomId, phase: BackdropPhase): void {
+export function drawForeground(
+  canvas: HTMLCanvasElement,
+  roomId: RoomId,
+  phase: BackdropPhase,
+  themeId?: string | null,
+): void {
   const spec = ROOM_SHELLS[roomId];
   const ctx = canvas.getContext('2d');
   if (!spec || !ctx || !ROOM_ART[roomId]?.foreground) return;
-  renderForeground(ctx, spec, phase);
+  renderForeground(ctx, spec, phase, themeId);
 }
 
 export function hasForeground(roomId: RoomId): boolean {

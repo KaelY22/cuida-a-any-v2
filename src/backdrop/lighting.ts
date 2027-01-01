@@ -4,7 +4,7 @@ export type BackdropPhase = 'dia' | 'tarde' | 'noche';
 
 export const PHASES: BackdropPhase[] = ['dia', 'tarde', 'noche'];
 
-const NEUTRAL = {
+export const NEUTRAL = {
   wallTop: '#f7f4ef',
   wallBottom: '#efeae1',
   sideFar: '#f6f2ec',
@@ -65,7 +65,7 @@ export interface PhaseStyle {
   windowDim: number;
 }
 
-function tintAll(tint: RGB): typeof NEUTRAL {
+export function tintAll(tint: RGB): typeof NEUTRAL {
   const out = {} as Record<string, string>;
   for (const [key, value] of Object.entries(NEUTRAL)) out[key] = tinted(value, tint);
   return out as unknown as typeof NEUTRAL;

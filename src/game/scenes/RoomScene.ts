@@ -3,7 +3,7 @@ import { hasForeground } from '../../backdrop';
 import { KIND_DEFS } from '../../content/foods';
 import { ROOMS, type Room, type RoomId } from '../../content/rooms';
 import { WORLD } from '../../content/theme';
-import { watchDayPhase, type DayPhase } from '../../core/daynight';
+import { dayPhase, watchDayPhase, type DayPhase } from '../../core/daynight';
 import { on } from '../../core/events';
 import { getState, setAsleep, setRoom } from '../../core/state';
 import { openPantry } from '../../ui/pantry';
@@ -111,7 +111,7 @@ export class RoomScene extends Phaser.Scene {
   }
 
   private paintBackdrop(phase: DayPhase): void {
-    const keys = ensureBackdropTextures(this, this.room.id, phase);
+    const keys = ensureBackdropTextures(this, this.room.id, phase, getState().background);
     this.background.setTexture(keys.base);
     if (this.foreground && keys.foreground) this.foreground.setTexture(keys.foreground);
     pruneBackdropTextures(this);
@@ -260,6 +260,7 @@ export class RoomScene extends Phaser.Scene {
         this.any.setSleeping(asleep, this.room.bed);
       }),
       on('room:go', (id) => this.goToRoom(id)),
+      on('background:changed', () => this.paintBackdrop(dayPhase())),
     );
   }
 

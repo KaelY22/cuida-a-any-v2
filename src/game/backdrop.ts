@@ -2,6 +2,7 @@ import type Phaser from 'phaser';
 import { drawBackdrop, drawForeground, hasForeground } from '../backdrop';
 import type { RoomId } from '../content/rooms';
 import { WORLD } from '../content/theme';
+import { DEFAULT_THEME_ID } from '../content/themes';
 import type { DayPhase } from '../core/daynight';
 
 export interface BackdropTextures {
@@ -21,16 +22,26 @@ function paint(run: (canvas: HTMLCanvasElement) => void): HTMLCanvasElement {
   return canvas;
 }
 
-export function ensureBackdropTextures(scene: Phaser.Scene, roomId: RoomId, phase: DayPhase): BackdropTextures {
-  const base = `${PREFIX}${roomId}-${phase}`;
+function themeKey(themeId?: string | null): string {
+  return themeId && themeId !== DEFAULT_THEME_ID ? themeId : 'base';
+}
+
+export function ensureBackdropTextures(
+  scene: Phaser.Scene,
+  roomId: RoomId,
+  phase: DayPhase,
+  themeId?: string | null,
+): BackdropTextures {
+  const theme = themeKey(themeId);
+  const base = `${PREFIX}${theme}-${roomId}-${phase}`;
   if (!scene.textures.exists(base)) {
-    scene.textures.addCanvas(base, paint((canvas) => drawBackdrop(canvas, roomId, phase)));
+    scene.textures.addCanvas(base, paint((canvas) => drawBackdrop(canvas, roomId, phase, themeId)));
   }
   let foreground: string | null = null;
   if (hasForeground(roomId)) {
     foreground = `${base}-fg`;
     if (!scene.textures.exists(foreground)) {
-      scene.textures.addCanvas(foreground, paint((canvas) => drawForeground(canvas, roomId, phase)));
+      scene.textures.addCanvas(foreground, paint((canvas) => drawForeground(canvas, roomId, phase, themeId)));
     }
   }
   active = foreground ? [base, foreground] : [base];
