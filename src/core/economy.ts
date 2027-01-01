@@ -2,6 +2,7 @@ import { MINIGAME_DAILY_CAP } from '../content/economy';
 import { checkAchievements } from './achievements';
 import { addCoins } from './coins';
 import { ensureDaily, recordCare } from './daily';
+import { scorePayout } from './minigame/atrapa';
 import { emit, on } from './events';
 import { getState, saveGame } from './state';
 
@@ -15,7 +16,7 @@ export interface AtrapaSettlement {
 }
 
 export function coinsForScore(score: number): number {
-  return Math.floor(Math.max(0, score) / 4);
+  return scorePayout(score);
 }
 
 export function remainingMinigameCoins(now: Date = new Date()): number {
