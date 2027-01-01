@@ -5,6 +5,8 @@ import './ui/styles/interiors.css';
 import './ui/styles/debug.css';
 import './ui/styles/settings.css';
 import './ui/styles/overlays.css';
+import './ui/styles/atrapa.css';
+import './ui/styles/economy.css';
 import { gameConfig } from './game/config';
 import { loadGame, watchAutosave } from './core/state';
 import { applyOffline, startClock } from './core/simulate';
@@ -18,6 +20,8 @@ import { mountDebugMenu } from './ui/debugMenu';
 import { mountSettings } from './ui/settings';
 import { mountShortcuts } from './ui/shortcuts';
 import { mountOnboarding } from './ui/onboarding';
+import { mountAtrapa } from './ui/atrapa';
+import { mountHud } from './ui/hud';
 import { registerPwa } from './pwa';
 
 loadGame();
@@ -31,6 +35,8 @@ mountPantry();
 mountWardrobe();
 mountTopbar();
 mountSettings();
+mountAtrapa();
+mountHud();
 
 const game = new Phaser.Game(gameConfig);
 mountDebugMenu(game);

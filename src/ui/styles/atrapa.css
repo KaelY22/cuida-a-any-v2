@@ -1,0 +1,455 @@
+.atrapa {
+  position: absolute;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: radial-gradient(120% 80% at 50% 50%, var(--scrim-soft), var(--scrim-deep));
+  opacity: 0;
+  transition: opacity 0.18s ease;
+  pointer-events: none;
+}
+
+.atrapa[hidden] {
+  display: none;
+}
+
+.atrapa.is-open {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.atrapa__frame {
+  position: relative;
+  width: min(92vw, 440px);
+  height: min(84vh, 640px);
+  overflow: hidden;
+  border: 2px solid var(--ink-hard);
+  border-radius: 26px;
+  background: linear-gradient(180deg, var(--paper-hi) 0%, var(--paper) 46%, var(--paper-lo) 100%);
+  box-shadow:
+    inset 0 1px 0 var(--sheen),
+    0 5px 0 var(--ink-hard),
+    0 26px 54px var(--shadow-hard);
+  transform: translateY(14px) scale(0.97);
+  transition: transform 0.22s cubic-bezier(0.2, 0.85, 0.2, 1);
+}
+
+.atrapa.is-open .atrapa__frame {
+  transform: none;
+}
+
+.atrapa__canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: none;
+}
+
+.atrapa__frame[data-state='playing'] .atrapa__canvas {
+  cursor: ew-resize;
+}
+
+.atrapa__hud {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  right: 10px;
+  z-index: 2;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.atrapa__hud[hidden] {
+  display: none;
+}
+
+.atrapa__stats {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 12px;
+  border: 2px solid var(--ink-hard);
+  border-radius: 999px;
+  background: linear-gradient(180deg, var(--paper-hi), var(--paper-lo));
+  box-shadow:
+    inset 0 1px 0 var(--sheen),
+    0 2px 0 var(--ink-hard);
+  color: var(--ink);
+  font-family: 'Space Grotesk', system-ui, sans-serif;
+  font-weight: 700;
+  font-size: 16px;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.atrapa__combo {
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent-deep);
+  font-size: 12px;
+  letter-spacing: 0.02em;
+}
+
+.atrapa__combo:empty {
+  display: none;
+}
+
+.atrapa__combo.is-x3 {
+  background: var(--accent-strong);
+  color: var(--ink-inverse);
+}
+
+.atrapa__time {
+  color: var(--ink-soft);
+  font-size: 13px;
+}
+
+.atrapa__lives {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.atrapa__lives svg {
+  width: 15px;
+  height: 15px;
+  fill: var(--danger);
+  stroke: var(--ink-hard);
+  stroke-width: 1.4;
+}
+
+.atrapa__lives svg.is-empty {
+  fill: var(--ink-faint);
+}
+
+.atrapa__lives.is-hurt {
+  animation: atrapa-hurt 0.5s ease;
+}
+
+@keyframes atrapa-hurt {
+  0%,
+  100% {
+    transform: none;
+  }
+  30% {
+    transform: translateX(-3px);
+  }
+  60% {
+    transform: translateX(3px);
+  }
+}
+
+.atrapa__pause {
+  pointer-events: auto;
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 2px solid var(--ink-hard);
+  border-radius: 50%;
+  background: linear-gradient(180deg, var(--paper-hi), var(--paper-lo));
+  box-shadow:
+    inset 0 1px 0 var(--sheen),
+    0 2px 0 var(--ink-hard);
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.atrapa__pause svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+}
+
+.atrapa__pause:active {
+  transform: translateY(2px);
+  box-shadow: 0 0 0 var(--ink-hard);
+}
+
+.atrapa__bar {
+  position: absolute;
+  top: 56px;
+  left: 12px;
+  right: 12px;
+  z-index: 2;
+  height: 8px;
+  overflow: hidden;
+  border: 2px solid var(--ink-hard);
+  border-radius: 999px;
+  background: var(--paper-lo);
+}
+
+.atrapa__bar[hidden] {
+  display: none;
+}
+
+.atrapa__bar-fill {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: var(--accent);
+  transform-origin: left center;
+  transition: transform 0.12s linear;
+}
+
+.atrapa__bar-fill.is-low {
+  background: var(--danger);
+}
+
+.atrapa__card {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 26px 22px;
+  text-align: center;
+  background: linear-gradient(180deg, var(--panel-top) 0%, var(--panel-bottom) 100%);
+  color: var(--ink);
+}
+
+.atrapa__card[hidden] {
+  display: none;
+}
+
+.atrapa__card.is-pause,
+.atrapa__card.is-over {
+  background: linear-gradient(180deg, var(--paper-hi) 0%, var(--paper-lo) 100%);
+}
+
+.atrapa__title {
+  margin: 0;
+  font-family: 'Bricolage Grotesque', 'Space Grotesk', system-ui, sans-serif;
+  font-weight: 800;
+  font-size: clamp(28px, 8vw, 36px);
+  line-height: 1.05;
+  letter-spacing: -0.01em;
+}
+
+.atrapa__lead {
+  margin: 0;
+  max-width: 30ch;
+  color: var(--ink-soft);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.atrapa__rules {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  border: 2px solid var(--ink-hard);
+  border-radius: 16px;
+  background: var(--paper-hi);
+  box-shadow: 0 3px 0 var(--ink-veil);
+  text-align: left;
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.atrapa__rule {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.atrapa__dot {
+  width: 14px;
+  height: 14px;
+  flex: none;
+  border: 2px solid var(--ink-hard);
+  border-radius: 50%;
+}
+
+.atrapa__dot--good {
+  background: var(--accent);
+}
+
+.atrapa__dot--gold {
+  background: var(--accent-glow);
+}
+
+.atrapa__dot--bad {
+  background: var(--plum);
+}
+
+.atrapa__hint {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+.atrapa__note {
+  margin: 0;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent-deep);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.atrapa__note.is-record {
+  background: var(--sage-soft);
+  color: var(--sage-deep);
+}
+
+.atrapa__note.is-capped {
+  background: var(--paper-lo);
+  color: var(--ink-soft);
+}
+
+.atrapa__result {
+  margin: 2px 0 0;
+  width: 100%;
+  max-width: 250px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.atrapa__result-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 7px 12px;
+  border-radius: 12px;
+  background: var(--paper);
+  font-size: 13.5px;
+}
+
+.atrapa__result-row dt {
+  color: var(--ink-soft);
+  font-weight: 600;
+}
+
+.atrapa__result-row dd {
+  margin: 0;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.atrapa__result-row.is-coins dd {
+  color: var(--accent-deep);
+  font-size: 16px;
+}
+
+.atrapa__actions {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 6px;
+}
+
+.atrapa__btn {
+  min-height: 44px;
+  padding: 0 22px;
+  border: 2px solid var(--ink-hard);
+  border-radius: 999px;
+  font-family: 'Space Grotesk', system-ui, sans-serif;
+  font-weight: 700;
+  font-size: 15px;
+  cursor: pointer;
+  transition:
+    transform 0.12s ease,
+    box-shadow 0.12s ease;
+}
+
+.atrapa__btn.is-primary {
+  background: linear-gradient(180deg, var(--accent-strong), var(--accent-deep));
+  color: var(--ink-inverse);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.3),
+    0 3px 0 var(--ink-hard);
+}
+
+.atrapa__btn.is-ghost {
+  background: linear-gradient(180deg, var(--paper-hi), var(--paper-lo));
+  color: var(--ink);
+  box-shadow:
+    inset 0 1px 0 var(--sheen),
+    0 3px 0 var(--ink-hard);
+}
+
+.atrapa__btn:hover {
+  transform: translateY(-1px);
+}
+
+.atrapa__btn:active {
+  transform: translateY(2px);
+  box-shadow: 0 0 0 var(--ink-hard);
+}
+
+@media (max-height: 560px) {
+  .atrapa__frame {
+    height: min(92vh, 460px);
+  }
+
+  .atrapa__card {
+    gap: 7px;
+    padding: 16px 18px;
+  }
+
+  .atrapa__title {
+    font-size: 26px;
+  }
+
+  .atrapa__rules {
+    padding: 8px 12px;
+    gap: 5px;
+  }
+
+  .atrapa__btn {
+    min-height: 38px;
+    font-size: 14px;
+  }
+}
+
+@media (max-width: 360px) {
+  .atrapa__stats {
+    font-size: 14px;
+    padding: 4px 10px;
+    gap: 6px;
+  }
+
+  .atrapa__pause {
+    width: 34px;
+    height: 34px;
+  }
+
+  .atrapa__card {
+    padding: 20px 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .atrapa,
+  .atrapa__frame,
+  .atrapa__btn,
+  .atrapa__bar-fill,
+  .atrapa__lives {
+    transition: none;
+    animation: none;
+  }
+}

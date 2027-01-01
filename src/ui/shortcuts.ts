@@ -1,5 +1,6 @@
 import { emit } from '../core/events';
 import { getState, setAsleep } from '../core/state';
+import { isAtrapaOpen } from './atrapa';
 import { isPantryOpen, togglePantry } from './pantry';
 import { neighborRoom } from './roomNav';
 import { toggleStatsPanel } from './statsPanel';
@@ -9,6 +10,7 @@ function anySheetOpen(): boolean {
 }
 
 function blockedByOverlay(): boolean {
+  if (isAtrapaOpen()) return true;
   if (document.querySelector('.onboarding')) return true;
   const lock = document.querySelector('.tab-lock');
   return lock instanceof HTMLElement && !lock.hidden;

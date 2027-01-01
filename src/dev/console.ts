@@ -5,11 +5,36 @@ import { emit } from '../core/events';
 import { setTimeOverride } from '../core/daynight';
 import { decay } from '../core/simulate';
 import { addStat, getState, resetSave, saveGame, setAsleep, setStat, setStats } from '../core/state';
+import { addCoins } from '../core/coins';
+import { activeMissions, claimMission, ensureDaily, type ClaimResult } from '../core/daily';
+import { buyItem, equipTheme, equippedTheme, type BuyResult } from '../core/shop';
+import { CATALOG } from '../content/catalog';
+import { ACHIEVEMENT_DEFS } from '../content/achievements';
 import { FOODS, FOODS_BY_ID } from '../content/foods';
 import { ROOM_ORDER, type RoomId } from '../content/rooms';
 import { STAT_IDS, type StatId, type Stats } from '../content/stats';
 import type { AnyExpression } from '../game/entities/Any';
 import type { RoomScene } from '../game/scenes/RoomScene';
+import {
+  closeAtrapa,
+  devAtrapaFinish,
+  devAtrapaOpen,
+  devAtrapaStart,
+  devAtrapaState,
+  isAtrapaOpen,
+} from '../ui/atrapa';
+
+export interface DevAtrapaState {
+  open: boolean;
+  state: string;
+  score: number;
+  coins: number | null;
+  lives: number;
+  timeLeftMs: number;
+  combo: number;
+  catcherX: number;
+  items: number;
+}
 
 export interface DevApi {
   stats(): Stats;
@@ -32,6 +57,28 @@ export interface DevApi {
   plate(): string | null;
   camera(): { scrollX: number; scrollY: number; zoom: number; width: number; height: number } | null;
   screen(wx: number, wy: number): { x: number; y: number } | null;
+  coins(): number;
+  grant(amount: number): number;
+  daily(): {
+    day: string;
+    minigameCoins: number;
+    streak: { count: number; lastDay: string | null };
+    missions: Array<{ id: string; title: string; action: string; target: number; reward: number; progress: number; claimed: boolean }>;
+  };
+  claimMission(id: string): ClaimResult;
+  buy(id: string): BuyResult;
+  equip(themeId: string | null): boolean;
+  theme(): string;
+  catalog(): string[];
+  achievements(): { unlocked: string[]; all: string[] };
+  atrapa: {
+    open(): void;
+    close(): void;
+    isOpen(): boolean;
+    start(): void;
+    state(): DevAtrapaState | null;
+    finish(score?: number): void;
+  };
 }
 
 declare global {
@@ -92,6 +139,43 @@ export function setupDev(game: Phaser.Game): void {
         x: (wx - cam.scrollX - cam.width / 2) * cam.zoom + cam.width / 2,
         y: (wy - cam.scrollY - cam.height / 2) * cam.zoom + cam.height / 2,
       };
+    },
+    coins: () => getState().coins,
+    grant: (amount) => addCoins(amount, 'dev', 'Dev'),
+    daily: () => {
+      ensureDaily();
+      const state = getState();
+      return {
+        day: state.daily.day,
+        minigameCoins: state.daily.minigameCoins,
+        streak: { ...state.streak },
+        missions: activeMissions().map((mission) => ({
+          id: mission.id,
+          title: mission.title,
+          action: mission.action,
+          target: mission.target,
+          reward: mission.reward,
+          progress: mission.progress,
+          claimed: mission.claimed,
+        })),
+      };
+    },
+    claimMission: (id) => claimMission(id),
+    buy: (id) => buyItem(id),
+    equip: (themeId) => equipTheme(themeId),
+    theme: () => equippedTheme(),
+    catalog: () => CATALOG.map((item) => item.id),
+    achievements: () => ({
+      unlocked: Object.keys(getState().achievements),
+      all: ACHIEVEMENT_DEFS.map((def) => def.id),
+    }),
+    atrapa: {
+      open: () => devAtrapaOpen(),
+      close: () => closeAtrapa(),
+      isOpen: () => isAtrapaOpen(),
+      start: () => devAtrapaStart(),
+      state: () => devAtrapaState(),
+      finish: (score) => devAtrapaFinish(score),
     },
   };
 
