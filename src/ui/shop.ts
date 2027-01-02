@@ -97,7 +97,7 @@ function render(): void {
       const themeId = item.ref ?? '';
       const isEquipped = owned && equipped === themeId && themeId !== DEFAULT_THEME_ID;
       const row = itemRow(item.name, item.description, themeId, 'Comprar', {
-        price: item.price,
+        price: owned ? undefined : item.price,
         owned,
         equipped: isEquipped,
         afford: coins >= item.price,
@@ -116,7 +116,7 @@ function render(): void {
             render();
           });
         } else {
-          button.textContent = `Comprar · ${item.price}`;
+          button.textContent = 'Comprar';
           button.addEventListener('click', () => {
             const result = buyItem(item.id);
             if (result.ok) {

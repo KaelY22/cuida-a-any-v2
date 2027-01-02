@@ -41,12 +41,17 @@
     0 16px 28px var(--shadow-drop-hi);
 }
 
-.hud__fab:active {
+.hud__fab:active,
+.hud.is-open .hud__fab {
   transform: translateY(2px);
   box-shadow:
     inset 0 1px 0 var(--sheen),
     0 1px 0 var(--ink-hard),
     0 6px 14px var(--shadow-drop-lo);
+}
+
+.hud.is-open .hud__fab {
+  background: linear-gradient(180deg, var(--accent-soft), var(--paper-lo));
 }
 
 .hud__coin {
@@ -111,6 +116,7 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
+  min-width: 124px;
   height: 42px;
   padding: 0 15px 0 7px;
   border: 2px solid var(--ink-hard);
@@ -127,11 +133,17 @@
   cursor: pointer;
   transition:
     transform 0.12s ease,
-    box-shadow 0.12s ease;
+    box-shadow 0.12s ease,
+    color 0.12s ease;
 }
 
 .hud__item:hover {
   transform: translateY(-1px);
+  color: var(--plum);
+  box-shadow:
+    inset 0 1px 0 var(--sheen),
+    0 4px 0 var(--ink-hard),
+    0 14px 24px var(--shadow-drop-hi);
 }
 
 .hud__item:active {
@@ -144,6 +156,8 @@
   place-items: center;
   width: 28px;
   height: 28px;
+  flex: none;
+  border: 1.5px solid color-mix(in srgb, var(--plum) 26%, transparent);
   border-radius: 50%;
   background: var(--plum-mist);
   color: var(--plum-deep);
@@ -154,7 +168,7 @@
   height: 18px;
   fill: none;
   stroke: currentColor;
-  stroke-width: 1.8;
+  stroke-width: 2;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
@@ -172,6 +186,16 @@
   max-width: 92vw;
   transform: translateX(-50%);
   pointer-events: none;
+}
+
+@media (min-width: 1000px) {
+  #app:has(.sheet.is-open) .toasts {
+    left: auto;
+    right: 20px;
+    top: max(88px, calc(env(safe-area-inset-top) + 78px));
+    align-items: flex-end;
+    transform: none;
+  }
 }
 
 .toast {
@@ -206,6 +230,14 @@
 .toast.is-out {
   opacity: 0;
   transform: translateY(-6px) scale(0.97);
+}
+
+.toast--coin {
+  background: linear-gradient(180deg, var(--paper-hi), var(--accent-soft));
+}
+
+.toast--achievement {
+  background: linear-gradient(180deg, var(--paper-hi), var(--plum-mist));
 }
 
 .toast__icon {
@@ -244,11 +276,11 @@
 .shop__wallet {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 5px 13px 5px 9px;
+  gap: 7px;
+  padding: 5px 14px 5px 9px;
   border: 2px solid var(--ink-hard);
   border-radius: 999px;
-  background: var(--accent-soft);
+  background: linear-gradient(180deg, var(--accent-soft), var(--paper-lo));
   box-shadow: 0 2px 0 var(--ink-hard);
   color: var(--accent-deep);
   font-family: 'Space Grotesk', system-ui, sans-serif;
@@ -256,7 +288,8 @@
 }
 
 .shop__wallet strong {
-  font-size: 17px;
+  font-size: 18px;
+  line-height: 1;
   font-variant-numeric: tabular-nums;
 }
 
@@ -277,11 +310,12 @@
 .shop__tabs {
   display: flex;
   gap: 8px;
-  margin: 0 -4px;
-  padding: 10px 4px 12px;
+  margin: 0 -16px;
+  padding: 10px 16px 12px;
   overflow-x: auto;
   scrollbar-width: none;
   scroll-snap-type: x proximity;
+  mask-image: linear-gradient(90deg, transparent 0, #000 14px, #000 calc(100% - 26px), transparent 100%);
 }
 
 .shop__tabs::-webkit-scrollbar {
@@ -294,12 +328,12 @@
   align-items: center;
   gap: 6px;
   height: 38px;
-  padding: 0 13px 0 7px;
+  padding: 0 14px 0 7px;
   border: 2px solid var(--ink-hard);
   border-radius: 999px;
   background: linear-gradient(180deg, var(--paper-hi), var(--paper-lo));
   box-shadow: 0 2px 0 var(--ink-hard);
-  color: var(--ink-soft);
+  color: var(--ink-2);
   font-family: 'Space Grotesk', system-ui, sans-serif;
   font-weight: 700;
   font-size: 13px;
@@ -307,8 +341,20 @@
   cursor: pointer;
   transition:
     transform 0.12s ease,
+    box-shadow 0.12s ease,
     background 0.12s ease,
     color 0.12s ease;
+}
+
+.shop-tab:hover:not(.is-active) {
+  background: linear-gradient(180deg, var(--paper-hi), var(--accent-soft));
+  color: var(--ink);
+  transform: translateY(-1px);
+}
+
+.shop-tab:active:not(.is-active) {
+  transform: translateY(1px);
+  box-shadow: 0 0 0 var(--ink-hard);
 }
 
 .shop-tab__icon {
@@ -323,14 +369,16 @@
   height: 18px;
   fill: none;
   stroke: currentColor;
-  stroke-width: 1.7;
+  stroke-width: 1.8;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
 
 .shop-tab.is-active {
   background: linear-gradient(180deg, var(--accent-strong), var(--accent-deep));
-  box-shadow: 0 2px 0 var(--ink-hard);
+  box-shadow:
+    0 2px 0 var(--ink-hard),
+    0 7px 14px var(--shadow-drop-lo);
   color: var(--ink-inverse);
   transform: translateY(-1px);
 }
@@ -363,16 +411,23 @@
 
 .shop-item__swatch {
   display: flex;
+  flex: none;
   width: 50px;
   height: 50px;
   overflow: hidden;
   border: 2px solid var(--ink-hard);
   border-radius: 14px;
-  box-shadow: inset 0 1px 0 var(--sheen);
+  box-shadow:
+    inset 0 1px 0 var(--sheen),
+    0 2px 0 var(--ink-veil);
 }
 
 .shop-item__swatch span {
   flex: 1;
+}
+
+.shop-item__swatch span + span {
+  box-shadow: inset 2px 0 0 color-mix(in srgb, var(--ink-hard) 18%, transparent);
 }
 
 .shop-item__info {
@@ -384,6 +439,7 @@
   font-weight: 700;
   font-size: 15px;
   line-height: 1.2;
+  color: var(--ink-hard);
 }
 
 .shop-item__desc {
@@ -397,7 +453,7 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  margin-top: 5px;
+  margin-top: 6px;
   color: var(--accent-deep);
   font-family: 'Space Grotesk', system-ui, sans-serif;
   font-weight: 700;
@@ -461,6 +517,7 @@
 .shop-item__btn.is-equipped {
   background: var(--sage-soft);
   border-color: var(--sage-deep);
+  box-shadow: 0 2px 0 color-mix(in srgb, var(--sage-deep) 45%, transparent);
   color: var(--sage-deep);
 }
 
@@ -585,10 +642,24 @@
 }
 
 .mission.is-ready {
+  border-color: var(--accent-strong);
   background: linear-gradient(180deg, var(--paper-hi), var(--accent-soft));
   box-shadow:
     0 3px 0 var(--accent-strong),
     0 10px 18px var(--shadow-drop-lo);
+}
+
+.mission.is-ready .mission__reward {
+  background: var(--accent-strong);
+  color: var(--ink-inverse);
+}
+
+.mission.is-ready .mission__count {
+  color: var(--accent-deep);
+}
+
+.mission.is-ready .mission__bar-fill {
+  background: linear-gradient(90deg, var(--accent-strong), var(--accent-deep));
 }
 
 .mission.is-claimed {
@@ -648,6 +719,7 @@
   border: 2px solid var(--ink-hard);
   border-radius: 999px;
   background: var(--paper-lo);
+  box-shadow: inset 0 1px 2px var(--shadow-well);
 }
 
 .mission__bar-fill {
@@ -655,6 +727,7 @@
   height: 100%;
   border-radius: inherit;
   background: linear-gradient(90deg, var(--accent), var(--accent-strong));
+  box-shadow: inset 0 1px 0 var(--sheen-soft);
   transition: width 0.25s ease;
 }
 
@@ -666,7 +739,7 @@
 }
 
 .mission__count {
-  color: var(--ink-soft);
+  color: var(--ink-2);
   font-family: 'Space Grotesk', system-ui, sans-serif;
   font-weight: 700;
   font-size: 12px;
@@ -679,7 +752,9 @@
   border: 2px solid var(--ink-hard);
   border-radius: 999px;
   background: linear-gradient(180deg, var(--accent-strong), var(--accent-deep));
-  box-shadow: 0 2px 0 var(--ink-hard);
+  box-shadow:
+    inset 0 1px 0 var(--sheen-soft),
+    0 2px 0 var(--ink-hard);
   color: var(--ink-inverse);
   font-family: 'Space Grotesk', system-ui, sans-serif;
   font-weight: 700;
@@ -688,6 +763,27 @@
   transition:
     transform 0.12s ease,
     box-shadow 0.12s ease;
+}
+
+.mission.is-ready .mission__claim {
+  animation: mission-ready 1.6s ease-in-out infinite;
+}
+
+@keyframes mission-ready {
+  0%,
+  100% {
+    box-shadow:
+      inset 0 1px 0 var(--sheen-soft),
+      0 2px 0 var(--ink-hard),
+      0 0 0 0 color-mix(in srgb, var(--accent-strong) 52%, transparent);
+  }
+
+  50% {
+    box-shadow:
+      inset 0 1px 0 var(--sheen-soft),
+      0 2px 0 var(--ink-hard),
+      0 0 0 5px color-mix(in srgb, var(--accent-strong) 0%, transparent);
+  }
 }
 
 .mission__claim:hover:not(:disabled) {
@@ -727,11 +823,20 @@
   border: 2px solid var(--ink-hard);
   border-radius: 16px;
   background: var(--paper);
+  box-shadow: 0 2px 0 var(--ink-veil);
+}
+
+.achievement:not(.is-unlocked) .achievement__name {
+  color: var(--ink-2);
 }
 
 .achievement.is-unlocked {
   background: linear-gradient(180deg, var(--paper-hi), var(--sage-soft));
   box-shadow: 0 2px 0 var(--sage-deep);
+}
+
+.achievement.is-unlocked .achievement__name {
+  color: var(--sage-deep);
 }
 
 .achievement__icon {
@@ -817,6 +922,7 @@
   height: 100%;
   background: var(--accent);
   border-radius: inherit;
+  transition: width 0.25s ease;
 }
 
 .achievement__count {
@@ -830,7 +936,24 @@
   font-variant-numeric: tabular-nums;
 }
 
+@media (min-width: 720px) {
+  .shop__tabs {
+    margin: 0 -20px;
+    padding: 10px 20px 12px;
+  }
+
+  .achievements {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+}
+
 @media (max-width: 380px) {
+  .hud__item {
+    min-width: 112px;
+  }
+
   .hud__fab {
     height: 42px;
     padding: 0 13px 0 8px;
@@ -891,7 +1014,9 @@
   .shop-tab,
   .shop-item__btn,
   .mission__claim,
-  .mission__bar-fill {
+  .mission.is-ready .mission__claim,
+  .mission__bar-fill,
+  .achievement__bar span {
     transition: none;
     animation: none;
   }
