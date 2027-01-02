@@ -467,7 +467,6 @@ export function importSave(text: string): ImportResult {
   saveEnabled = gateAllowsSave();
   writeSave();
   emit('stats:changed', { ...state.stats });
-  emit('any:slept', state.asleep);
   emit('settings:changed', { ...state.settings });
   emit('background:changed', state.background);
   emit('room:go', state.roomId);

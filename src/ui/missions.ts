@@ -1,7 +1,7 @@
 import { ACHIEVEMENT_DEFS } from '../content/achievements';
 import { STREAK_BONUS_CAP } from '../content/economy';
 import type { MissionView } from '../core/daily';
-import { activeMissions, claimMission, streakBonusFor } from '../core/daily';
+import { activeMissions, claimMission, ensureDaily, streakBonusFor } from '../core/daily';
 import { on } from '../core/events';
 import { getState } from '../core/state';
 import { createSheet, type Sheet } from './sheet';
@@ -118,6 +118,7 @@ function achievementRow(def: (typeof ACHIEVEMENT_DEFS)[number]): HTMLElement {
 
 function render(): void {
   if (!body) return;
+  ensureDaily();
   const state = getState();
   body.replaceChildren();
 

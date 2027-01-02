@@ -154,6 +154,7 @@ function build(): void {
 
   window.addEventListener('keydown', (event) => onKey(event, true));
   window.addEventListener('keyup', (event) => onKey(event, false));
+  window.addEventListener('blur', clearHeld);
   document.addEventListener('visibilitychange', () => {
     if (document.hidden && uiState === 'playing') pauseRound();
   });
@@ -197,8 +198,11 @@ function onKey(event: KeyboardEvent, down: boolean): void {
   }
   if (!isMoveKey(key)) return;
   event.preventDefault();
-  if (down) held.add(key);
-  else held.delete(key);
+  if (down) {
+    if (uiState === 'playing') held.add(key);
+  } else {
+    held.delete(key);
+  }
 }
 
 function clearHeld(): void {
@@ -279,14 +283,9 @@ function showOver(score: number, settlement: AtrapaSettlement): void {
   addRow('Puntos', String(score));
   addRow('Monedas', settlement.coins > 0 ? `+${settlement.coins}` : '+0', 'is-coins');
   addRow('Récord', String(settlement.best));
-  if (settlement.capped) {
-    const note = el('p', 'atrapa__note is-capped', 'Llegaste al tope de monedas de hoy por jugar.');
-    showCard('is-over', [title, grid, note, buildOverActions()]);
-    return;
-  }
-  const bestNote = settlement.newBest ? el('p', 'atrapa__note is-record', '¡Nuevo récord!') : null;
   const parts: HTMLElement[] = [title, grid];
-  if (bestNote) parts.push(bestNote);
+  if (settlement.newBest) parts.push(el('p', 'atrapa__note is-record', '¡Nuevo récord!'));
+  if (settlement.capped) parts.push(el('p', 'atrapa__note is-capped', 'Llegaste al tope de monedas de hoy por jugar.'));
   parts.push(buildOverActions());
   showCard('is-over', parts);
 }
@@ -324,6 +323,7 @@ function pauseRound(): void {
 
 function resumeRound(): void {
   if (uiState !== 'paused' || !game) return;
+  clearHeld();
   setState('playing');
   lastTs = performance.now();
   cancelAnimationFrame(raf);

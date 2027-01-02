@@ -220,6 +220,16 @@ describe('atrapa settlement', () => {
     expect(state.getState().lifetime.bestScore).toBe(200);
   });
 
+  it('treats non-finite scores as zero', async () => {
+    const { state, economy } = await boot();
+    const result = economy.settleAtrapa(Number.NaN);
+    expect(result.score).toBe(0);
+    expect(result.coins).toBe(0);
+    expect(result.capped).toBe(false);
+    expect(state.getState().daily.minigameCoins).toBe(0);
+    expect(Number.isFinite(state.getState().daily.minigameCoins)).toBe(true);
+  });
+
   it('resets the cap on a new day and unlocks minigame achievements', async () => {
     const { state, economy } = await boot();
     economy.settleAtrapa(100);
@@ -282,6 +292,16 @@ describe('shop', () => {
 });
 
 describe('care wiring', () => {
+  it('does not count restoring an asleep save as care', async () => {
+    const { state, economy } = await boot();
+    economy.startEconomy();
+    expect(state.importSave(JSON.stringify(saveFile({ asleep: true })))).toEqual({ ok: true });
+    expect(state.getState().asleep).toBe(true);
+    expect(state.getState().lifetime.sleeps).toBe(0);
+    expect(state.getState().streak.count).toBe(0);
+    expect(state.getState().coins).toBe(0);
+  });
+
   it('routes game events to care actions', async () => {
     const { state, economy, events } = await boot();
     economy.startEconomy();

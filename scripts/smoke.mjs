@@ -651,7 +651,7 @@ const main = async () => {
     await sleep(500);
     const cappedOver = await cdp.eval(`(() => {
       const st = window.dev.atrapa.state();
-      const note = document.querySelector('.atrapa__note');
+      const note = document.querySelector('.atrapa__note.is-capped');
       return { state: st.state, coins: st.coins, daily: window.dev.daily().minigameCoins, note: note?.textContent ?? '', achievements: window.dev.achievements().unlocked };
     })()`);
     check(

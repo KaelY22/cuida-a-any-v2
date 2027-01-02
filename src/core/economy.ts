@@ -27,7 +27,7 @@ export function remainingMinigameCoins(now: Date = new Date()): number {
 export function settleAtrapa(score: number, now: Date = new Date()): AtrapaSettlement {
   ensureDaily(now);
   const state = getState();
-  const clean = Math.max(0, Math.floor(score));
+  const clean = Number.isFinite(score) ? Math.max(0, Math.floor(score)) : 0;
   const rawCoins = coinsForScore(clean);
   const remaining = Math.max(0, MINIGAME_DAILY_CAP - state.daily.minigameCoins);
   const payout = Math.min(rawCoins, remaining);
@@ -44,7 +44,7 @@ export function settleAtrapa(score: number, now: Date = new Date()): AtrapaSettl
     score: clean,
     rawCoins,
     coins,
-    capped: rawCoins > coins,
+    capped: rawCoins > payout,
     best: state.lifetime.bestScore,
     newBest,
   };
